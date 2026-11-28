@@ -30,6 +30,8 @@ couches IGN.
 | 4 | Passage à l'échelle du département (moteur SQLite) | ✅ |
 | 4b | Modules thématiques dans l'éditeur, filtrage serveur par couche, cadastre en surcouche | ✅ |
 | 5 | Propagation de classe (bretelles, ronds-points), relations d'itinéraire et de cours d'eau | à faire |
+| 6a | Sources tierces : lecteur CSV, identifiant générique, IRVE | ✅ |
+| 6b | Annuaire du service public, BAN, BDNB (enrichissement du bâti) | à faire |
 
 ## Usage
 
@@ -98,6 +100,66 @@ illisible :
 
 Résultat sur Poitiers : 335 912 nœuds, 49 803 ways, 132 relations, aucun champ
 non couvert en mode `--strict`.
+
+## Les sources tierces
+
+Une règle peut lire autre chose que la BD Topo : un bloc `source:` en tête du
+YAML déclare le lecteur (`SourceSpec`, `source.py`). Sans bloc, c'est la
+BD Topo, et aucune des 28 règles existantes n'a changé. Le pipeline reçoit
+toujours un GeoDataFrame EPSG:4326, une ligne par objet ; les disciplines du
+moteur (`--strict`, `unmapped:`, `motif:`, provenance) valent à l'identique.
+
+Trois mécanismes s'ajoutent :
+
+- **Lecteur CSV** (`type: csv`) : colonnes de coordonnées, colonnes à lire en
+  booléens (un « false » de CSV serait sinon une chaîne non vide, donc vraie),
+  préfiltre par l'emprise avant tout traitement. L'URL par défaut se remplace
+  par un fichier local : `--input irve=./irve.csv`.
+- **Regroupement** (`group_by:` + `aggregate:`) : plusieurs lignes, un objet.
+  Agrégats `count` (valeurs distinctes), `max`, `any`, `all`, filtrables par
+  `where:`. Les colonnes non agrégées prennent la première ligne, et le rapport
+  signale celles qui divergent au sein d'un groupe. Les clés sans valeur
+  significative (`cles_invalides:`) sont écartées et comptées, pas fusionnées.
+- **Identifiant propre** (`identifiant:`) : la table `idmap` accepte tout tag
+  de `store.IDENTITY_TAGS`, et l'éditeur reconnaît la couche d'un objet à cet
+  identifiant quand il n'a pas de `cleabs` (`IDENTIFIANTS` dans `modules.js`).
+  Le bouton ⓘ nomme la source dont la valeur est déduite.
+
+`bdtopo-extract` n'est plus importé qu'à l'usage : une source tierce sur une
+emprise `bbox:` se convertit sans lui, et la suite de tests tourne entière
+sans ce paquet.
+
+Les sources tierces sont listées à part dans le manifeste
+(`sources_tierces:`), hors de `--layers socle`, et figurent dans la table de
+correspondance. On les ajoute par leur nom :
+
+```powershell
+.\.venv\Scripts\python.exe -m bdtopo_osm.cli convert `
+    --layers socle,irve --territoire departement:86 `
+    --input irve=.\data\irve.csv --db .\export\vienne.db --strict
+```
+
+### IRVE — stations de recharge
+
+`rules/irve.yaml` lit le fichier national consolidé (schéma IRVE statique,
+data.gouv.fr, Licence Ouverte 2.0). Une ligne est un point de charge ; l'objet
+OSM est la station, `amenity=charging_station` avec `ref:EU:EVSE` =
+`id_station_itinerance`, `capacity` et une clé `socket:*` par type de prise
+(nombre et puissance maximale). Arbitrages :
+
+- `capacity` compte les points de charge **distincts** du fichier : un même
+  point est parfois publié par l'aménageur et par l'opérateur. Le `nbre_pdc`
+  déclaré reste sous `irve:nbre_pdc`.
+- « Accès réservé » ne dit pas *à qui* : pas de tag `access`, sauf quand
+  l'implantation précise « réservé à la clientèle » (`access=customers`).
+- `nom_station` n'est pas un `name` : c'est souvent un libellé technique.
+- Les lignes « Non concerné » en identifiant de station sont écartées : les
+  regrouper fusionnerait des stations sans rapport.
+
+Le module **Recharge électrique** les montre seules, dès le zoom 13.
+L'extrait `tests/data/irve_extrait.csv` est fictif mais suit les colonnes du
+consolidé ; sur le fichier réel, `--strict` signalera toute colonne que la
+règle ne connaît pas.
 
 ## L'échelle du département
 

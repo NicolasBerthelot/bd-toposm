@@ -773,7 +773,13 @@ def create_app(
                 ),
                 "fields": {},
             }
-        return {"layer": layer, "attributes": attributes, "tags": tags}
+        source = getattr(rules, "source", None)
+        return {
+            "layer": layer,
+            "source": source.label if source is not None else "BD TOPO®",
+            "attributes": attributes,
+            "tags": tags,
+        }
 
     # ----------------------------------------------------------- diagnostic
 

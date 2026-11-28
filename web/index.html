@@ -52,7 +52,7 @@
     <div id="id-container"></div>
 
     <footer class="bdf-footer" role="contentinfo">
-      Données : <strong>IGN — BD France</strong>, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" target="_blank" rel="noopener">Licence Ouverte 2.0</a>.
+      Données : <strong>IGN — BD France</strong>, Base nationale des IRVE (Etalab), <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" target="_blank" rel="noopener">Licence Ouverte 2.0</a>.
       Édition : <a href="https://github.com/openstreetmap/iD" target="_blank" rel="noopener">iD</a> (ISC).
       Les modifications sont enregistrées dans cette instance uniquement.
     </footer>
@@ -160,7 +160,9 @@
         var ids = context.selectedIDs();
         if (ids.length !== 1) return Promise.resolve(null);
         var entite = context.hasEntity(ids[0]);
-        if (!entite || !entite.tags['ref:FR:IGN:cleabs']) return Promise.resolve(null);
+        var connu = entite && (window.bdfModules ? bdfModules.estSource(entite.tags)
+                                                 : entite.tags['ref:FR:IGN:cleabs']);
+        if (!connu) return Promise.resolve(null);
         var osmId = entite.osmId();
         var cle = entite.type + '/' + osmId;
         if (!EXPLICATIONS[cle]) {
@@ -169,14 +171,17 @@
             .catch(function () { return null; });
         }
         return EXPLICATIONS[cle].then(function (data) {
-          return data && data.tags && data.tags[key] ? data.tags[key] : null;
+          if (!data || !data.tags || !data.tags[key]) return null;
+          var why = data.tags[key];
+          why.source = data.source || 'BD TOPO®';
+          return why;
         });
       }
 
       var MODES = {
         first_match: 'classification exclusive, première branche qui correspond',
         map: 'correspondance de valeurs',
-        copy: 'valeur reprise de la BD Topo',
+        copy: 'valeur reprise de la source',
         literal: 'valeur fixe posée par la conversion',
         compute: 'arbitrage par fonction',
         set: 'règle'
@@ -185,7 +190,7 @@
       function fusionner(why, osmDocs, key, value) {
         var texte = function (sel) {
           var bloc = sel.append('div').attr('class', 'bdf-why');
-          bloc.append('strong').text('Déduit de la BD TOPO® : ');
+          bloc.append('strong').text('Déduit de la source « ' + (why.source || 'BD TOPO®') + ' » : ');
           var champs = Object.keys(why.fields || {});
           if (champs.length) {
             bloc.append('span').text(champs.map(function (f) {

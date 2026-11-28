@@ -172,6 +172,9 @@ def rows_for_ruleset(rules: RuleSet) -> list[Row]:
 def load_all(rules_dir: Path) -> list[RuleSet]:
     manifest = yaml.safe_load((rules_dir / "socle.yaml").read_text(encoding="utf-8"))
     layers = [e["layer"] for e in manifest["couches"]]
+    # Sources hors BD Topo : documentées dans la même table, mais hors du
+    # `--layers socle` (elles se lisent ailleurs que dans le catalogue IGN).
+    layers += [e["layer"] for e in manifest.get("sources_tierces", []) or []]
     return [RuleSet.load(rules_dir / f"{layer}.yaml") for layer in layers], manifest
 
 
@@ -199,7 +202,7 @@ def write_markdown(rules_dir: Path, path: Path) -> int:
         out += ["", f"## {rs.layer}", "", " ".join(rs.description.split()), ""]
         if rs.point_mode == "shared":
             out += ["Couche ponctuelle en `point_mode: shared` : le nœud est mutualisé avec les sommets existants.", ""]
-        out += ["| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |", "|---|---|---|---|---|"]
+        out += ["| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |", "|---|---|---|---|---|"]
         for r in all_rows[rs.layer]:
             out.append("| " + " | ".join(_md_escape(x) for x in (r.champ, r.valeur, f"`{r.tag}`" if r.tag and not r.tag.startswith("(") else r.tag, r.valeur_osm, r.note)) + " |")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -240,7 +243,7 @@ def write_xlsx(rules_dir: Path, path: Path) -> int:
         summary.append([rs.layer, rs.report_key or "", " ".join(rs.description.split()), len(rows), len(rs.unmapped)])
 
         ws = wb.create_sheet(rs.layer[:31])
-        header(ws, ["Champ BD Topo", "Valeur / condition", "Tag OSM", "Valeur OSM", "Remarque"], [30, 44, 26, 34, 80])
+        header(ws, ["Champ source", "Valeur / condition", "Tag OSM", "Valeur OSM", "Remarque"], [30, 44, 26, 34, 80])
         for r in rows:
             ws.append([r.champ, r.valeur, r.tag, r.valeur_osm, r.note])
             line = ws.max_row

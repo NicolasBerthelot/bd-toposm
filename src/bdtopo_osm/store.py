@@ -178,6 +178,21 @@ ELEMENT_TABLES = {
 
 CLEABS_TAG = "ref:FR:IGN:cleabs"
 
+# Tags porteurs de l'identifiant pérenne d'un objet dans sa source, un par
+# source. La table `idmap` les accueille tous (sa colonne s'appelle `cleabs`
+# par héritage : la renommer imposerait une migration pour rien, les valeurs
+# ne se recouvrent pas d'une source à l'autre). Une règle déclare le sien par
+# `identifiant:` ; le pipeline refuse un tag absent de cette liste.
+IDENTITY_TAGS = (CLEABS_TAG, "ref:EU:EVSE")
+
+
+def identity_of(tags: dict[str, str]) -> str | None:
+    for key in IDENTITY_TAGS:
+        value = tags.get(key)
+        if value:
+            return value
+    return None
+
 
 def connect(path: str | Path, read_only: bool = False) -> sqlite3.Connection:
     path = Path(path)
@@ -398,17 +413,17 @@ def load(con: sqlite3.Connection, builder: OsmBuilder, *, source_label: str = ""
 
 def _idmap_rows(builder: OsmBuilder) -> Iterator[tuple[str, str, int]]:
     for way in builder.ways.values():
-        cleabs = way.tags.get(CLEABS_TAG)
-        if cleabs:
-            yield (cleabs, "way", way.id)
+        ident = identity_of(way.tags)
+        if ident:
+            yield (ident, "way", way.id)
     for relation in builder.relations.values():
-        cleabs = relation.tags.get(CLEABS_TAG)
-        if cleabs:
-            yield (cleabs, "relation", relation.id)
+        ident = identity_of(relation.tags)
+        if ident:
+            yield (ident, "relation", relation.id)
     for node in builder.nodes.values():
-        cleabs = node.tags.get(CLEABS_TAG)
-        if cleabs:
-            yield (cleabs, "node", node.id)
+        ident = identity_of(node.tags)
+        if ident:
+            yield (ident, "node", node.id)
 
 
 def pack_provenance(attributes: dict) -> bytes:

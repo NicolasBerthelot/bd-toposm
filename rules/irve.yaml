@@ -1,0 +1,174 @@
+layer: irve
+description: >-
+  Infrastructures de recharge pour véhicules électriques : fichier national
+  consolidé par Etalab, au schéma IRVE statique (v2.3). Une ligne du fichier
+  est un point de charge (PDC) ; en OSM, l'objet est la station
+  (`amenity=charging_station`), qui regroupe ses points de charge et compte
+  ses prises par type. Licence Ouverte 2.0.
+
+# Première source hors BD Topo : c'est elle qui fixe la forme d'un bloc
+# `source:` (cf. source.SourceSpec).
+source:
+  type: csv
+  label: Base nationale des IRVE
+  # Ressource « dernière version » du jeu consolidé sur data.gouv.fr. Le
+  # fichier national pèse plusieurs dizaines de Mo : le télécharger une fois
+  # et le passer par `--input irve=./irve.csv` évite de le relire à chaque
+  # conversion.
+  url: https://www.data.gouv.fr/fr/datasets/r/eb76d20a-8501-400e-b336-d85724de5435
+  # Coordonnées recalculées par la consolidation (ordre lon/lat vérifié, cf.
+  # `consolidated_is_lon_lat_correct`), plutôt que `coordonneesXY` telle que
+  # publiée par chaque producteur.
+  lon: consolidated_longitude
+  lat: consolidated_latitude
+  booleens:
+    - prise_type_ef
+    - prise_type_2
+    - prise_type_combo_ccs
+    - prise_type_chademo
+    - prise_type_autre
+    - gratuit
+    - paiement_acte
+    - paiement_cb
+    - paiement_autre
+    - reservation
+    - station_deux_roues
+    - cable_t2_attache
+  group_by: id_station_itinerance
+  # Des producteurs déclarent « Non concerné » faute d'identifiant
+  # d'itinérance : regrouper sur cette valeur fusionnerait des stations sans
+  # rapport à l'autre bout du pays. Ces lignes sont écartées et comptées.
+  cles_invalides: ["Non concerné", "Non concerne"]
+  # Compter les points de charge DISTINCTS : un même PDC est parfois publié
+  # par deux producteurs (l'aménageur et l'opérateur), et le consolidé garde
+  # les deux lignes.
+  aggregate:
+    nb_pdc:              {count: id_pdc_itinerance}
+    nb_type_2:           {count: id_pdc_itinerance, where: prise_type_2}
+    nb_type_2_cable:     {count: id_pdc_itinerance, where: cable_t2_attache}
+    nb_combo_ccs:        {count: id_pdc_itinerance, where: prise_type_combo_ccs}
+    nb_chademo:          {count: id_pdc_itinerance, where: prise_type_chademo}
+    nb_type_ef:          {count: id_pdc_itinerance, where: prise_type_ef}
+    nb_autre:            {count: id_pdc_itinerance, where: prise_type_autre}
+    puissance_type_2:    {max: puissance_nominale, where: prise_type_2}
+    puissance_combo_ccs: {max: puissance_nominale, where: prise_type_combo_ccs}
+    puissance_chademo:   {max: puissance_nominale, where: prise_type_chademo}
+    puissance_type_ef:   {max: puissance_nominale, where: prise_type_ef}
+    tous_gratuits:       {all: gratuit}
+    paiement_cb_station: {any: paiement_cb}
+    paiement_acte_station: {any: paiement_acte}
+    paiement_autre_station: {any: paiement_autre}
+    reservation_station: {any: reservation}
+
+identifiant: ref:EU:EVSE
+report_key: access
+
+rules:
+
+  - set:
+      amenity: charging_station
+      source: "Base nationale des IRVE (data.gouv.fr)"
+      "ref:EU:EVSE": "{id_station_itinerance}"
+      operator: {from: nom_operateur}
+      network: {from: nom_enseigne}
+      owner: {from: nom_amenageur}
+      "owner:ref:FR:SIREN": {from: siren_amenageur}
+      start_date: {from: date_mise_en_service}
+
+  - set:
+      capacity: {from: nb_pdc, drop_values: [0]}
+    motif: >-
+      Nombre de points de charge distincts du fichier, et non le `nbre_pdc`
+      déclaré par le producteur (conservé sous `irve:nbre_pdc`) : les deux
+      divergent quand une station n'est publiée qu'en partie.
+
+  - set:
+      opening_hours: {from: horaires}
+    motif: Le schéma IRVE impose la syntaxe OSM pour `horaires`, reprise telle quelle.
+
+  # Une clé par type de prise, avec le nombre de prises et la puissance la
+  # plus élevée parmi elles (convention `socket:*` du wiki OSM). Puissance
+  # en kW selon le schéma.
+  - set:
+      "socket:type2": {from: nb_type_2, drop_values: [0]}
+      "socket:type2:output": {from: puissance_type_2, template: "{value} kW"}
+      "socket:type2_cable": {from: nb_type_2_cable, drop_values: [0]}
+      "socket:type2_combo": {from: nb_combo_ccs, drop_values: [0]}
+      "socket:type2_combo:output": {from: puissance_combo_ccs, template: "{value} kW"}
+      "socket:chademo": {from: nb_chademo, drop_values: [0]}
+      "socket:chademo:output": {from: puissance_chademo, template: "{value} kW"}
+
+  - set:
+      "socket:typee": {from: nb_type_ef, drop_values: [0]}
+      "socket:typee:output": {from: puissance_type_ef, template: "{value} kW"}
+    motif: >-
+      La prise « E/F » du schéma est la prise domestique française (type E,
+      compatible F) : `socket:typee`.
+
+  - set:
+      fee: {from: tous_gratuits, map: {"yes": "no", "no": "yes"}}
+    motif: Un seul point de charge payant rend la station payante.
+
+  - set:
+      "payment:credit_cards": {from: paiement_cb_station}
+      reservation: {from: reservation_station, map: {"yes": "yes", "no": "no"}}
+      wheelchair:
+        from: accessibilite_pmr
+        map:
+          Réservé PMR: designated
+          Accessible mais non réservé PMR: "yes"
+          Non accessible: "no"
+
+  - first_match:
+      - when: {condition_acces: Accès libre}
+        set: {access: "yes"}
+      - when: {implantation_station: Parking privé réservé à la clientèle}
+        set: {access: customers}
+    motif: >-
+      « Accès réservé » couvre aussi bien la clientèle que des salariés ou une
+      flotte : ni `customers` ni `private` n'est établi. Seule l'implantation
+      « réservé à la clientèle » permet de trancher ; sinon pas de tag `access`,
+      et la valeur source reste lisible sous `irve:condition_acces`.
+
+  - set:
+      "irve:nom_station": {from: nom_station}
+    motif: >-
+      Souvent un libellé technique du producteur, pas un nom d'usage : le poser
+      en `name` afficherait des codes sur la carte.
+
+  # Conservés sous `irve:*` : pas d'équivalent OSM établi, ou une valeur en
+  # texte libre que la traduire reviendrait à l'interpréter.
+  - set:
+      "irve:nbre_pdc": {from: nbre_pdc}
+      "irve:implantation_station": {from: implantation_station}
+      "irve:condition_acces": {from: condition_acces}
+      "irve:adresse_station": {from: adresse_station}
+      "irve:code_insee_commune": {from: code_insee_commune}
+      "irve:tarification": {from: tarification}
+      "irve:paiement_acte": {from: paiement_acte_station}
+      "irve:paiement_autre": {from: paiement_autre_station}
+      "irve:prises_autres": {from: nb_autre, drop_values: [0]}
+      "irve:restriction_gabarit": {from: restriction_gabarit}
+      "irve:station_deux_roues": {from: station_deux_roues}
+      "irve:telephone_operateur": {from: telephone_operateur}
+      "irve:date_maj": {from: date_maj}
+
+unmapped:
+  coordonneesXY: Coordonnées publiées par le producteur ; on lit celles, vérifiées, de la consolidation.
+  id_station_local: Identifiant interne du producteur, sans portée hors de son système.
+  id_pdc_local: Idem, au niveau du point de charge.
+  contact_amenageur: Adresse de contact administrative, pas une information du lieu.
+  contact_operateur: Idem.
+  raccordement: Mode de raccordement au réseau électrique, sans intérêt cartographique.
+  num_pdl: Numéro de point de livraison Enedis, donnée de gestion.
+  observations: Texte libre non structuré, de qualité très variable.
+  datagouv_dataset_id: Métadonnée de consolidation (jeu d'origine sur data.gouv.fr).
+  datagouv_resource_id: Idem (fichier d'origine).
+  datagouv_organization_or_owner: Idem (producteur d'origine).
+  created_at: Métadonnée de consolidation.
+  last_modified: Métadonnée de consolidation.
+  consolidated_code_postal: Recalcul de la consolidation ; l'adresse est conservée sous irve:adresse_station.
+  consolidated_commune: Idem.
+  consolidated_is_lon_lat_correct: Indicateur de contrôle de la consolidation.
+  consolidated_is_code_insee_verified: Idem.
+  consolidated_is_code_insee_modified: Idem.
