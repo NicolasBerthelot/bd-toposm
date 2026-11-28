@@ -2,7 +2,7 @@
 <html lang="fr" data-fr-scheme="light">
   <head>
     <meta charset="utf-8">
-    <title>BD France Édition</title>
+    <title>BD France Édition — éditeur</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgo=">
     <link rel="stylesheet" href="dsfr/dsfr.min.css">
@@ -19,7 +19,7 @@
             <div class="fr-header__brand fr-enlarge-link">
               <div class="fr-header__brand-top"></div>
               <div class="fr-header__service">
-                <a href="./" title="Accueil — BD France Édition">
+                <a href="accueil" title="Accueil — les guichets de BD France Édition">
                   <p class="fr-header__service-title">BD France Édition</p>
                 </a>
                 <p class="fr-header__service-tagline">Instance de démonstration sur la ville de Poitiers</p>
@@ -37,8 +37,8 @@
           </div>
         </div>
       </div>
-      <!-- Modules thématiques : chaque entrée ne montre que les couches BD TOPO
-           de son thème (cf. modules.js). -->
+      <!-- Guichets : chaque entrée ne montre que les couches de son thème
+           (cf. modules.js et guichets.json). L'accueil les présente. -->
       <div class="fr-header__menu bdf-modules" id="bdf-modules">
         <div class="fr-container bdf-modules__barre">
           <nav class="fr-nav" role="navigation" aria-label="Modules thématiques">
@@ -64,15 +64,29 @@
       // Emplacement d'ouverture par défaut : centre de Poitiers, au zoom 17.
       // iD ne charge les données qu'à partir du zoom 16 ; ouvrir plus large
       // afficherait une carte vide et laisserait croire à une panne.
-      var DEFAUT = '#map=17.00/46.58020/0.34040';
-      if (!window.location.hash) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search + DEFAUT);
+      // Arriver sur la racine sans rien demander, c'est arriver sur le site :
+      // on présente les guichets. L'accueil ouvre l'éditeur par
+      // `/#module=…&map=…`, et iD garde son état dans le fragment ensuite —
+      // un éditeur déjà ouvert n'est jamais renvoyé à l'accueil. (Le serveur
+      // ne voit pas le fragment : la décision ne peut se prendre qu'ici.)
+      if (!window.location.hash && !window.location.search && window.BDF_ACCUEIL !== false) {
+        window.location.replace('accueil');
+      }
+      // Un lien sans `map=` reçoit la vue par défaut, sans perdre le module.
+      var DEFAUT = 'map=17.00/46.58020/0.34040';
+      var hash = window.location.hash.replace(/^#/, '');
+      if (!/(^|&)map=/.test(hash)) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search
+          + '#' + (hash ? hash + '&' : '') + DEFAUT);
       }
 
       var container = document.getElementById('id-container');
       // Documentation BD TOPO Explorer (référence des tags bdtopo:*) et table
       // des préfixes cleabs → couche, partagée avec les modules thématiques.
       var DOCS = fetch('bdtopo-docs.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
+        .catch(function () { return null; });
+      // Catalogue des guichets, partagé avec l'accueil (cf. guichets.json).
+      var GUICHETS = fetch('guichets.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
         .catch(function () { return null; });
       var script = document.createElement('script');
       script.src = 'iD.min.js';
@@ -108,9 +122,11 @@
 
         brancherDocumentationBdTopo(context);
 
-        DOCS.then(function (docs) {
+        Promise.all([DOCS, GUICHETS]).then(function (r) {
+          var docs = r[0], guichets = r[1];
           if (window.bdfModules) {
-            bdfModules.init(context, docs && docs.prefixes, document.getElementById('bdf-modules'));
+            bdfModules.init(context, docs && docs.prefixes, document.getElementById('bdf-modules'),
+                            guichets && guichets.guichets);
           }
         });
 

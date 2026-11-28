@@ -26,42 +26,20 @@
 (function (global) {
   'use strict';
 
-  var MODULES = [
-    { id: 'general', label: 'Vue générale', tout: true,
-      description: 'Toutes les couches converties.' },
-    { id: 'voirie', label: 'Réseau routier',
-      couches: ['troncon_de_route'],
-      description: 'Tronçons de route seuls : classification, sens, noms, limitations.' },
-    { id: 'bati', label: 'Bâti',
-      couches: ['batiment', 'construction_surfacique', 'construction_lineaire',
-                'construction_ponctuelle', 'reservoir'],
-      description: 'Bâtiments et constructions, avec leurs matériaux et hauteurs.' },
-    { id: 'hydro', label: 'Hydrographie',
-      couches: ['troncon_hydrographique', 'surface_hydrographique', 'detail_hydrographique'],
-      description: 'Cours d’eau, plans d’eau et détails hydrographiques.' },
-    { id: 'admin', label: 'Limites administratives',
-      couches: ['commune', 'canton', 'arrondissement', 'epci', 'departement'],
-      // Peu d'objets, très étendus : on charge dès le zoom 14 (une commune
-      // entière à l'écran), par tuiles de zoom 15 pour limiter les requêtes.
-      minZoom: 14, tileZoom: 15,
-      description: 'Communes, cantons, arrondissement, intercommunalité et département.' },
-    { id: 'transport', label: 'Transports',
-      couches: ['troncon_de_voie_ferree', 'equipement_de_transport', 'aerodrome', 'piste_d_aerodrome'],
-      description: 'Voies ferrées, équipements de transport, aérodromes.' },
-    { id: 'energie', label: 'Énergie',
-      couches: ['ligne_electrique', 'pylone', 'poste_de_transformation'],
-      description: 'Réseau électrique : lignes, pylônes, postes.' },
-    { id: 'recharge', label: 'Recharge électrique',
-      couches: ['irve'],
-      // Quelques stations par commune, servies seules par l'API : on peut les
-      // charger de loin, comme les limites administratives.
-      minZoom: 13, tileZoom: 14,
-      description: 'Stations de recharge pour véhicules électriques (Base nationale des IRVE).' },
-    { id: 'territoire', label: 'Occupation du sol',
-      couches: ['zone_de_vegetation', 'zone_d_habitation', 'lieu_dit_non_habite',
-                'zone_d_activite_ou_d_interet', 'terrain_de_sport', 'cimetiere', 'parc_ou_reserve'],
-      description: 'Végétation, lieux habités ou non, zones d’activité, terrains de sport, cimetières, espaces protégés.' }
-  ];
+  // La vue générale, puis un module par guichet de `guichets.json` (passé à
+  // `init`) : l'accueil et cette barre lisent le même catalogue. Sans
+  // catalogue, seule la vue générale reste proposée.
+  var GENERAL = { id: 'general', label: 'Vue générale', tout: true,
+                  description: 'Toutes les couches converties.' };
+  var MODULES = [GENERAL];
+
+  function chargerGuichets(guichets) {
+    (guichets || []).forEach(function (g) {
+      if (!g.couches || !g.couches.length) return;
+      MODULES.push({ id: g.id, label: g.label, couches: g.couches, description: g.description,
+                     minZoom: g.minZoom, tileZoom: g.tileZoom });
+    });
+  }
 
   var STOCKAGE = 'bdf-module';
   var CLE_REGLE = 'module_';
@@ -223,9 +201,10 @@
 
   // ------------------------------------------------------------ démarrage
 
-  function init(ctx, docsPrefixes, conteneur) {
+  function init(ctx, docsPrefixes, conteneur, guichets) {
     context = ctx;
     prefixes = docsPrefixes || {};
+    chargerGuichets(guichets);
     enregistrerRegles();
     construire(conteneur);
     context.map().on('drawn.bdf-modules', compter);

@@ -19,7 +19,9 @@ convert = [
     "pyogrio>=0.10",
 ]
 # Service API 0.6 + iD. Suffit à l'image de démo : la base est convertie ailleurs.
+# shapely sert à l'export des guichets (reconstitution des surfaces).
 serve = [
+    "shapely>=2.0",
     "fastapi>=0.110",
     "uvicorn>=0.29",
     "python-multipart>=0.0.9",

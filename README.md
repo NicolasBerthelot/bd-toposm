@@ -31,7 +31,8 @@ couches IGN.
 | 4b | Modules thématiques dans l'éditeur, filtrage serveur par couche, cadastre en surcouche | ✅ |
 | 5 | Propagation de classe (bretelles, ronds-points), relations d'itinéraire et de cours d'eau | à faire |
 | 6a | Sources tierces : lecteur CSV, identifiant générique, IRVE | ✅ |
-| 6b | Annuaire du service public, BAN, BDNB (enrichissement du bâti) | à faire |
+| 6b | Accueil des guichets, export local (GeoJSON, CSV, OSM) | ✅ |
+| 6c | Annuaire du service public, BAN, BDNB (enrichissement du bâti) | à faire |
 
 ## Usage
 
@@ -248,6 +249,57 @@ le navigateur ; changer de module vide le cache de tuiles d'iD sans toucher à
 l'historique des modifications en cours. Un effet de bord bienvenu : dans un
 module, aucun seuil d'auto-masquage — iD cache d'ordinaire les bâtiments
 au-delà de quelques centaines par écran.
+
+### L'accueil des guichets et l'export local
+
+Une visite de la racine sans fragment arrive sur **`/accueil`** (`web/accueil.html`),
+qui présente les guichets par famille plutôt que par onglets. Chaque carte donne la
+source et sa licence, le nombre d'objets dans la base, le mode de contribution, et
+trois actions : ouvrir le guichet dans l'éditeur, centré sur la commune choisie
+(`/#module=…&map=…`), télécharger sa donnée, rejoindre le circuit de contribution
+officiel de la source. L'éditeur reste servi à la racine, parce qu'iD résout ses
+ressources en relatif depuis la page : c'est la page de l'éditeur qui renvoie vers
+l'accueil quand l'adresse ne porte ni fragment ni paramètre. Le serveur ne voit pas
+le fragment, la décision ne peut donc se prendre que dans le navigateur.
+
+**Un seul catalogue, `web/guichets.json`**, lu par l'accueil et par la barre de
+l'éditeur (`modules.js` n'a plus de liste en dur). Un guichet déclare ses couches,
+sa famille, sa source, et sa **façon de contribuer** (`contribution.mode`) :
+
+- `signalement` : on corrige ici, et la correction est destinée au producteur, qui
+  reste seul à publier (la BD TOPO et l'IGN) ;
+- `renvoi` : la donnée se modifie dans l'outil officiel du thème, vers lequel le
+  guichet renvoie ;
+- `reference` : le guichet édite la donnée de référence elle-même.
+
+Tous les guichets sont aujourd'hui en `signalement`. Le champ prépare des règles
+d'édition qui différeront d'un thème à l'autre ; il n'en applique encore aucune.
+
+**L'export** (`/api/bdfrance/export`, `export.py`) part de la sélection que l'API
+sert à iD, filtrée par couches, et en refait des objets géographiques. Un nœud
+porteur de tags devient un point, un way une ligne ou une surface. Une relation
+`multipolygon` ou `boundary` devient une surface : ses ways membres sont recollés
+par `polygonize`, ce qui referme aussi les contours découpés à 2 000 nœuds. Le
+territoire est une commune de la base elle-même (`commune=<INSEE>`, d'après sa
+relation de limite), une emprise (`bbox=`, 1 degré carré au plus), ou toute la base.
+Un objet à cheval sur la limite sort entier. Un simple contact ne suffit pas : sans
+cette règle, l'export de Poitiers ramènerait toutes les communes qui partagent sa
+limite. Trois formats :
+
+| Format | Usage | Poitiers, bâti (35 551 objets) |
+|---|---|---|
+| GeoJSON | SIG | 26 Mo, 6 s |
+| CSV (`;`, BOM UTF-8, géométrie en WKT) | tableur | 17 Mo, 4 s |
+| OSM XML | éditeur OSM | 53 Mo, 3 s |
+
+L'export reflète **l'état de l'instance**, modifications enregistrées comprises. Le
+cas des objets créés à la main est simple : ils n'ont pas de provenance, et le
+filtrage par couche les garde toujours. `shapely` rejoint donc les dépendances
+`serve`.
+
+La suite logique est un export **au schéma de la source** : le CSV IRVE statique,
+la BAL, prêts à repasser par le validateur et le circuit de publication officiel. La
+réversibilité (`idmap`, provenance) le permet.
 
 ### Le cadastre et Plan IGN en fond
 

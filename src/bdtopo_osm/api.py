@@ -48,6 +48,9 @@ from .osmxml import GENERATOR, sanitize
 # Limite d'emprise de l'API OSM, en degrés carrés. iD la lit dans les
 # capabilities et refuse de demander plus large.
 MAX_AREA = 0.25
+# L'export d'un guichet vise une commune ou une intercommunalité entière, pas
+# une tuile : il accepte une emprise plus large que la lecture de carte.
+MAX_EXPORT_AREA = 1.0
 MAX_WAY_NODES = 2000
 MAX_CHANGESET_ELEMENTS = 10000
 
@@ -77,7 +80,7 @@ def _chunked(pieces: Iterator[str], size: int = CHUNK_SIZE) -> Iterator[str]:
         yield "".join(buffer)
 
 
-def parse_bbox(bbox: str) -> tuple[float, float, float, float]:
+def parse_bbox(bbox: str, max_area: float = MAX_AREA) -> tuple[float, float, float, float]:
     try:
         min_lon, min_lat, max_lon, max_lat = (float(v) for v in bbox.split(","))
     except ValueError:
@@ -85,8 +88,8 @@ def parse_bbox(bbox: str) -> tuple[float, float, float, float]:
     if min_lon >= max_lon or min_lat >= max_lat:
         raise HTTPException(400, "emprise vide ou inversée")
     area = (max_lon - min_lon) * (max_lat - min_lat)
-    if area > MAX_AREA:
-        raise HTTPException(400, f"emprise de {area:.4f} degrés carrés, maximum {MAX_AREA}")
+    if area > max_area:
+        raise HTTPException(400, f"emprise de {area:.4f} degrés carrés, maximum {max_area}")
     return (min_lon, min_lat, max_lon, max_lat)
 
 
@@ -781,6 +784,120 @@ def create_app(
             "tags": tags,
         }
 
+    # ------------------------------------------------- guichets et export
+
+    GUICHETS_FILE = WEB_DIR / "guichets.json"
+    _guichets_cache: dict = {}
+
+    @app.get("/api/bdfrance/guichets")
+    def guichets() -> dict:
+        """Catalogue des guichets (web/guichets.json), avec le nombre d'objets
+        de chaque couche dans la base.
+
+        Compté une fois par processus sur la table `provenance` : les objets
+        créés dans l'éditeur n'y figurent pas, le compte décrit la donnée
+        convertie. Une seconde sur un département, d'où le cache.
+        """
+        if not _guichets_cache:
+            doc = json.loads(GUICHETS_FILE.read_text(encoding="utf-8"))
+            con = connection()
+            try:
+                counts = dict(con.execute("SELECT layer, count(*) FROM provenance GROUP BY layer"))
+            finally:
+                con.close()
+            for g in doc["guichets"]:
+                g["objets"] = sum(counts.get(c, 0) for c in g.get("couches", []))
+                g["couches_presentes"] = [c for c in g.get("couches", []) if counts.get(c)]
+            _guichets_cache["doc"] = doc
+        return _guichets_cache["doc"]
+
+    _communes_cache: dict = {}
+
+    @app.get("/api/bdfrance/communes")
+    def communes_list() -> list:
+        """Communes de la base (relations `boundary` de niveau 8), avec leur
+        emprise : l'accueil s'en sert pour choisir le territoire."""
+        if "list" not in _communes_cache:
+            from . import export
+
+            con = connection()
+            try:
+                _communes_cache["list"] = export.communes(con)
+            finally:
+                con.close()
+        return _communes_cache["list"]
+
+    EXPORT_FORMATS = {
+        "geojson": ("application/geo+json", "geojson"),
+        "csv": ("text/csv; charset=utf-8", "csv"),
+        "osm": ("application/xml", "osm"),
+    }
+
+    @app.get("/api/bdfrance/export")
+    def export_view(
+        request: Request,
+        format: str = Query("geojson", description="geojson | csv | osm"),
+        layers: str | None = Query(None, description="couches, séparées par des virgules"),
+        commune: str | None = Query(None, description="code INSEE d'une commune de la base"),
+        bbox: str | None = Query(None, description="min_lon,min_lat,max_lon,max_lat"),
+        guichet: str | None = Query(None, description="nom du guichet, pour le nom du fichier"),
+    ):
+        """Télécharge la donnée d'un guichet sur un territoire, dans son état
+        courant : les modifications enregistrées dans l'éditeur sont incluses."""
+        from . import export
+
+        if format not in EXPORT_FORMATS:
+            raise HTTPException(400, f"format attendu : {', '.join(EXPORT_FORMATS)}")
+        if commune is not None and bbox is not None:
+            raise HTTPException(400, "préciser commune=<INSEE> ou bbox=, pas les deux")
+        wanted = frozenset(n.strip() for n in layers.split(",") if n.strip()) if layers else None
+
+        con = connection()
+        try:
+            if commune is not None:
+                territoire = export.commune(con, commune)
+                if territoire is None:
+                    raise HTTPException(404, f"commune {commune} absente de la base")
+            elif bbox is not None:
+                territoire = export.bbox_territoire(parse_bbox(bbox, MAX_EXPORT_AREA))
+            else:
+                # Ni commune ni emprise : toute la base (une base sans limites
+                # communales, IRVE seules par exemple, n'a pas d'autre choix).
+                bounds = store.bounds(con)
+                if bounds is None:
+                    raise HTTPException(404, "base vide")
+                territoire = export.bbox_territoire(tuple(bounds))
+            result = export.selection(con, territoire, wanted)
+        except Exception:
+            con.close()
+            raise
+
+        media_type, extension = EXPORT_FORMATS[format]
+        stem = "-".join(
+            part for part in ("bdfrance", guichet or ("tout" if wanted is None else "selection"),
+                              commune or "emprise") if part
+        )
+        headers = {"Content-Disposition": f'attachment; filename="{stem}.{extension}"'}
+
+        if format == "csv":
+            try:
+                body = export.to_csv(export.features(con, result, territoire))
+            finally:
+                con.close()
+            # BOM : Excel ouvre sinon l'UTF-8 en Windows-1252 (« Ã© » pour « é »).
+            return Response("\ufeff" + body, media_type=media_type, headers=headers)
+
+        def stream() -> Iterator[str]:
+            try:
+                if format == "osm":
+                    yield from _chunked(_map_xml(result, territoire.bbox))
+                else:
+                    yield from _chunked(export.to_geojson(export.features(con, result, territoire)))
+            finally:
+                con.close()
+
+        return StreamingResponse(stream(), media_type=media_type, headers=headers)
+
     # ----------------------------------------------------------- diagnostic
 
     @app.get("/healthz")
@@ -819,10 +936,26 @@ def create_app(
         # sinon celle livrée avec le build, qui pointerait sur openstreetmap.org.
         custom_index = WEB_DIR / "index.html"
         index_file = custom_index if custom_index.exists() else id_dir / "index.html"
+        accueil_file = WEB_DIR / "accueil.html"
 
+        # L'éditeur reste à la racine : iD résout ses ressources en relatif
+        # depuis la page. C'est la page de l'éditeur qui renvoie vers l'accueil
+        # une visite sans fragment (le serveur ne voit pas `#module=…`).
         @app.get("/")
         def index() -> FileResponse:
             return FileResponse(index_file, media_type="text/html")
+
+        if accueil_file.exists():
+
+            @app.get("/accueil")
+            def accueil() -> FileResponse:
+                return FileResponse(accueil_file, media_type="text/html")
+
+        if GUICHETS_FILE.exists():
+
+            @app.get("/guichets.json")
+            def guichets_json() -> FileResponse:
+                return FileResponse(GUICHETS_FILE, media_type="application/json")
 
         # ---- habillage BD France Édition : feuille de style et DSFR
         if (WEB_DIR / "bdfrance.css").exists():
