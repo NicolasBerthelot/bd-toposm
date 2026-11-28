@@ -32,6 +32,9 @@ class LayerReport:
     drop_reasons: Counter = field(default_factory=Counter)
     main_key_values: Counter = field(default_factory=Counter)
     coverage: dict = field(default_factory=dict)
+    # Source regroupée : colonnes non agrégées dont les valeurs divergent au
+    # sein d'un groupe (nombre de groupes concernés). La première ligne gagne.
+    heterogeneous: dict = field(default_factory=dict)
 
 
 SOCLE_MANIFEST = RULES_DIR / "socle.yaml"
@@ -61,6 +64,7 @@ def convert(
     rules_dir: Path = RULES_DIR,
     db: Path | None = None,
     engine: str = "memory",
+    inputs: dict[str, Path] | None = None,
 ) -> tuple[OsmBuilder, list[LayerReport], dict | None]:
     """Convertit les couches demandées.
 
@@ -68,7 +72,11 @@ def convert(
     donné, le verse en base d'un bloc. `engine="sqlite"` écrit directement dans
     `db` au fil de l'eau : c'est le seul moyen de tenir un département, où le
     graphe dépasse la mémoire — mais il ne produit pas de fichier `.osm`.
+
+    `inputs` remplace, couche par couche, le fichier qu'une source tierce
+    déclare dans sa règle (`--input irve=./irve.csv`).
     """
+    inputs = inputs or {}
     terr = source.resolve_territoire(territoire_spec)
     reports: list[LayerReport] = []
 
@@ -86,11 +94,27 @@ def convert(
     total_started = time.time()
     for index, layer_name in enumerate(layer_names, 1):
         ruleset = RuleSet.load(Path(rules_dir) / f"{layer_name}.yaml")
+        if ruleset.identifiant not in store.IDENTITY_TAGS:
+            raise ValueError(
+                f"{layer_name} : identifiant {ruleset.identifiant!r} inconnu de "
+                "store.IDENTITY_TAGS — la table idmap l'ignorerait"
+            )
         _log(f"[{index}/{len(layer_names)}] {layer_name} : lecture…")
-        gdf = source.load_layer(layer_name, terr)
+        gdf = source.load_layer(layer_name, terr, ruleset.source, inputs.get(layer_name))
 
         report = LayerReport(layer=layer_name, features=len(gdf))
         report.read_seconds = gdf.attrs.get("read_seconds", 0.0)
+        # Lignes écartées par le lecteur avant toute règle (coordonnées
+        # illisibles, clé de regroupement vide) : elles comptent comme écartées.
+        for reason, count in gdf.attrs.get("dropped_rows", {}).items():
+            report.dropped += count
+            report.drop_reasons[reason] += count
+        # Seules comptent les colonnes que les règles lisent : une métadonnée
+        # écartée qui varie d'une ligne à l'autre ne change aucun tag.
+        report.heterogeneous = {
+            col: n for col, n in gdf.attrs.get("heterogeneous", {}).items()
+            if col in ruleset.referenced_fields()
+        }
         report.coverage = ruleset.coverage(gdf.columns)
         _log(f"    {len(gdf)} entités lues en {report.read_seconds}s, conversion…")
 
@@ -208,6 +232,11 @@ def format_report(reports: list[LayerReport], builder: OsmBuilder, written: dict
         )
         for reason, count in r.drop_reasons.most_common():
             lines.append(f"     écarté ({count}) : {reason[:90]}")
+        if r.heterogeneous:
+            lines.append(
+                "   ⚠ valeurs divergentes au sein d'un groupe (première ligne retenue) : "
+                + ", ".join(f"{c} ({n})" for c, n in sorted(r.heterogeneous.items()))
+            )
 
         cov = r.coverage
         lines.append(

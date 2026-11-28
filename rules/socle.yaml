@@ -46,6 +46,13 @@ couches:
   - layer: pylone                        #   3 994   point_mode: shared
   - layer: detail_hydrographique         #   2 906
 
+# Sources hors BD Topo. Elles ne font pas partie de `--layers socle` (lecture
+# ailleurs que dans le catalogue IGN, souvent un fichier national à
+# télécharger) : on les demande par leur nom, `--layers socle,irve` ou
+# `--layers irve`. Elles figurent dans la table de correspondance.
+sources_tierces:
+  - layer: irve                          # Base nationale des IRVE, stations de recharge
+
 # Couches examinées et volontairement hors socle. Chaque exclusion est un
 # arbitrage, pas un oubli.
 exclues:

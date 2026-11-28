@@ -403,15 +403,24 @@ class RuleSet:
     # couche donnée n'est pas une anomalie, contrairement à une déclaration locale.
     common_unmapped: frozenset = frozenset()
     source_path: Path | None = None
+    # D'où viennent les entités (cf. source.SourceSpec) et quel tag porte leur
+    # identifiant pérenne dans la source — celui que la table `idmap` associe à
+    # l'élément OSM. `ref:FR:IGN:cleabs` pour toute la BD Topo.
+    source: Any = None
+    identifiant: str = "ref:FR:IGN:cleabs"
 
     @classmethod
     def load(cls, path: str | Path) -> "RuleSet":
         path = Path(path)
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
 
+        from .source import SourceSpec
+
+        source = SourceSpec.from_doc(doc.get("source"))
         unmapped = dict(doc.get("unmapped", {}) or {})
         common_keys: frozenset = frozenset()
-        if doc.get("unmapped_commun", True):
+        # Les métadonnées IGN mutualisées n'ont pas de sens hors BD Topo.
+        if doc.get("unmapped_commun", source.type == "bdtopo"):
             # Les métadonnées de production IGN se répètent dans presque toutes
             # les couches ; les mutualiser garde chaque fichier centré sur ses
             # propres arbitrages. Une déclaration locale reste prioritaire.
@@ -430,6 +439,8 @@ class RuleSet:
             polygon_mode=doc.get("polygon_mode", "area"),
             common_unmapped=common_keys,
             source_path=path,
+            source=source,
+            identifiant=doc.get("identifiant", "ref:FR:IGN:cleabs"),
         )
 
     # -- application
@@ -571,8 +582,11 @@ class RuleSet:
         expliciter le motif d'abandon. C'est le garde-fou qui distingue un socle
         documenté d'un empilement de règles ad hoc.
         """
-        source = {f for f in source_fields if f != "geometry"}
-        used = self.referenced_fields()
+        # Les colonnes lues par le lecteur lui-même (coordonnées, agrégations
+        # d'un regroupement) ont disparu du GeoDataFrame, mais elles ont servi.
+        consumed = self.source.consumed_fields() if self.source is not None else set()
+        source = {f for f in source_fields if f != "geometry"} | consumed
+        used = self.referenced_fields() | consumed
         declared = set(self.unmapped)
         return {
             "used": used & source,

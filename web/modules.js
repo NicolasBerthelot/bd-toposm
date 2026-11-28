@@ -8,7 +8,9 @@
  * satisfait sont désactivées (`context.features()`). On enregistre une règle
  * par module, qui reconnaît la couche d'origine au préfixe du
  * `ref:FR:IGN:cleabs` (les ways membres d'une relation héritent des règles de
- * leur relation). Activer un module = désactiver toutes les règles d'iD,
+ * leur relation). Les objets des sources tierces n'ont pas de cleabs : leur
+ * couche se lit à leur identifiant propre (`IDENTIFIANTS`, le pendant de
+ * `store.IDENTITY_TAGS` côté serveur). Activer un module = désactiver toutes les règles d'iD,
  * n'activer que celle du module. Les objets créés par l'utilisateur, sans
  * version ni cleabs, ne sont jamais masqués par iD : ils restent visibles.
  *
@@ -49,6 +51,12 @@
     { id: 'energie', label: 'Énergie',
       couches: ['ligne_electrique', 'pylone', 'poste_de_transformation'],
       description: 'Réseau électrique : lignes, pylônes, postes.' },
+    { id: 'recharge', label: 'Recharge électrique',
+      couches: ['irve'],
+      // Quelques stations par commune, servies seules par l'API : on peut les
+      // charger de loin, comme les limites administratives.
+      minZoom: 13, tileZoom: 14,
+      description: 'Stations de recharge pour véhicules électriques (Base nationale des IRVE).' },
     { id: 'territoire', label: 'Occupation du sol',
       couches: ['zone_de_vegetation', 'zone_d_habitation', 'lieu_dit_non_habite',
                 'zone_d_activite_ou_d_interet', 'terrain_de_sport', 'cimetiere', 'parc_ou_reserve'],
@@ -61,11 +69,16 @@
   var ZOOM_EDITION = 16;                   // valeurs par défaut d'iD
   var ZOOM_TUILES = 16;
 
+  // Tag d'identifiant → couche, pour les sources hors BD Topo.
+  var IDENTIFIANTS = { 'ref:EU:EVSE': 'irve' };
+
   var context, prefixes, actif = null, liste, badge;
 
   function couche(tags) {
     var cleabs = tags['ref:FR:IGN:cleabs'];
-    return cleabs ? prefixes[cleabs.slice(0, 8)] : undefined;
+    if (cleabs) return prefixes[cleabs.slice(0, 8)];
+    for (var cle in IDENTIFIANTS) if (tags[cle]) return IDENTIFIANTS[cle];
+    return undefined;
   }
 
   // Une règle de filtrage iD par module, ajoutée à la suite des règles natives.
@@ -230,5 +243,13 @@
     activer(demande, { conserver: demande === 'general' && (!precedent || precedent === 'general') });
   }
 
-  global.bdfModules = { init: init, activer: activer, MODULES: MODULES };
+  // `estSource` : l'objet vient-il d'une source convertie (BD Topo ou tierce) ?
+  // La page s'en sert pour savoir si le bouton ⓘ peut expliquer ses tags.
+  function estSource(tags) {
+    if (tags['ref:FR:IGN:cleabs']) return true;
+    for (var cle in IDENTIFIANTS) if (tags[cle]) return true;
+    return false;
+  }
+
+  global.bdfModules = { init: init, activer: activer, MODULES: MODULES, estSource: estSource };
 })(window);

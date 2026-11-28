@@ -37,6 +37,7 @@ classification exclusive ; « (non converti) » un champ écarté, avec son moti
 | [construction_ponctuelle](#construction-ponctuelle) | `man_made` | 43 | 21 |
 | [pylone](#pylone) | `power` | 25 | 20 |
 | [detail_hydrographique](#detail-hydrographique) | `natural` | 42 | 21 |
+| [irve](#irve) | `access` | 61 | 18 |
 
 ### Couches examinées et hors socle
 
@@ -56,7 +57,7 @@ classification exclusive ; « (non converti) » un champ écarté, avec son moti
 
 Réseau routier BD Topo 3.5 → OSM. La classification `highway` suit une matrice à deux étages : `cpx_classement_administratif` fait autorité quand il est renseigné (15,7 % des tronçons dans la Vienne), `nature × importance` sert de repli pour les 84,3 % restants. Mesures sur le département 86, 342 922 tronçons.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | etat_de_l_objet | etat_de_l_objet = En projet | (entité écartée) |  | Tracé non construit, sans existence physique sur le terrain (8 entités dans la Vienne). OSM proscrit `highway=proposed` en dehors de projets documentés et validés localement. |
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
@@ -243,7 +244,7 @@ Réseau routier BD Topo 3.5 → OSM. La classification `highway` suit une matric
 
 Réseau hydrographique linéaire. Comme le réseau routier, il est déjà topologique — les tronçons partagent leurs extrémités. La classe OSM se déduit de `classe_de_largeur` (rivière au-delà de 5 m, ruisseau en deçà), `fosse` et `nature` prenant le pas quand ils sont renseignés. Mesures sur le département 86, 42 310 tronçons.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | etat_de_l_objet | etat_de_l_objet = Disparu | (entité écartée) |  | Cours d'eau qui n'existe plus sur le terrain (13 entités dans la Vienne). |
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
@@ -321,7 +322,7 @@ Réseau hydrographique linéaire. Comme le réseau routier, il est déjà topolo
 
 Réseau ferré. Comme la route et l'hydrographie, déjà topologique. Mesures sur le département 86, 1 108 tronçons — dont la LGV Sud Europe Atlantique.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -384,7 +385,7 @@ Réseau ferré. Comme la route et l'hydrographie, déjà topologique. Mesures su
 
 Lignes électriques haute tension (réseau de transport RTE). 213 tronçons dans la Vienne. Les pylônes (couche `pylone`) en sont les sommets : leur `point_mode: shared` les greffe sur ces lignes.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -420,7 +421,7 @@ Lignes électriques haute tension (réseau de transport RTE). 213 tronçons dans
 
 Ouvrages linéaires : ponts, murs, barrages, tunnels. Mesures sur le département 86, 9 857 entités — dont 4 724 ponts et 3 001 ruines.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -468,7 +469,7 @@ Ouvrages linéaires : ponts, murs, barrages, tunnels. Mesures sur le départemen
 
 Bâti BD Topo 3.5 → OSM. La classification `building` croise `nature` (la forme ou le caractère remarquable) et `usage_1` (la fonction). `nature` prime quand elle est spécifique (Église, Château, Serre…), `usage_1` prend le relais pour les 90 % de bâtiments « Indifférenciée ». Mesures sur le département 86, 777 481 bâtiments.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -636,7 +637,7 @@ Bâti BD Topo 3.5 → OSM. La classification `building` croise `nature` (la form
 
 Couverture végétale. Couche volumineuse — 260 779 polygones dans la Vienne, 13,9 M en France — dont **161 425 de nature « Haie »**, écartés ici : la BD Topo 3.5 livre par ailleurs une couche `haie` linéaire dédiée et plus précise, et conserver les deux représenterait chaque haie deux fois.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | nature | nature = Haie | (entité écartée) |  | Double représentation : 161 425 polygones dans la Vienne qui redoublent la couche linéaire `haie` (555 203 entités), plus précise et issue d'un levé dédié. Voir rules/socle.yaml pour l'arbitrage de volumétrie. |
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
@@ -679,7 +680,7 @@ Couverture végétale. Couche volumineuse — 260 779 polygones dans la Vienne, 
 
 Surfaces en eau. La couche `plan_d_eau` (1 403 entités) n'est pas convertie : c'est une agrégation toponymique bâtie sur ces mêmes surfaces, et la reprendre dupliquerait les polygones. Son toponyme est déjà disponible ici via `cpx_toponyme_de_plan_d_eau`. Mesures sur le département 86, 27 911 surfaces.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -739,7 +740,7 @@ Surfaces en eau. La couche `plan_d_eau` (1 403 entités) n'est pas convertie : c
 
 Lieux habités, en polygones. OSM place plutôt ces objets sur des nœuds, mais la BD Topo en donne l'emprise et `place=*` s'applique aussi à une surface. Mesures sur le département 86, 23 853 zones.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -788,7 +789,7 @@ Lieux habités, en polygones. OSM place plutôt ces objets sur des nœuds, mais 
 
 Zones d'activité et d'intérêt — la couche la plus riche en points d'intérêt de la BD Topo : 92 natures distinctes réparties en 8 catégories. Mesures sur le département 86, 8 318 zones. Les natures sans équivalent OSM établi ne reçoivent pas de tag approchant : elles sortent avec `fixme`, qui est un vrai tag OSM signalant un objet à qualifier. Inventer une valeur plausible serait plus coûteux à corriger que de signaler l'ignorance.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | etat_de_l_objet | etat_de_l_objet = Non exploité | (entité écartée) |  | Équipement désaffecté (12 entités dans la Vienne). |
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
@@ -908,7 +909,7 @@ Zones d'activité et d'intérêt — la couche la plus riche en points d'intér�
 
 Équipements liés aux transports : parkings, gares, aires, bornes de recharge. Mesures sur le département 86, 2 039 entités — dont 739 « Service dédié aux véhicules » qui sont toutes des bornes de recharge électrique.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | etat_de_l_objet | etat_de_l_objet = Non exploité | (entité écartée) |  | Équipement désaffecté (1 entité dans la Vienne). |
 | nature | nature = Carrefour | (entité écartée) |  | Emprise de carrefour (431 entités) redondante avec le réseau routier, qui porte déjà ronds-points et bretelles. |
@@ -980,7 +981,7 @@ Zones d'activité et d'intérêt — la couche la plus riche en points d'intér�
 
 Terrains de sport de plein air. `nature` donne le type d'équipement, `nature_detaillee` (42 % rempli) précise la discipline. Mesures sur le département 86, 1 899 terrains.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | etat_de_l_objet | etat_de_l_objet = En ruine | (entité écartée) |  | Terrain hors d'usage (7 entités dans la Vienne). |
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
@@ -1035,7 +1036,7 @@ Terrains de sport de plein air. `nature` donne le type d'équipement, `nature_de
 
 Réservoirs et châteaux d'eau, en emprise. 831 entités dans la Vienne.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1081,7 +1082,7 @@ Réservoirs et châteaux d'eau, en emprise. 831 entités dans la Vienne.
 
 Cimetières. Une seule nature (« Civil ») dans la Vienne ; 669 emprises.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1115,7 +1116,7 @@ Cimetières. Une seule nature (« Civil ») dans la Vienne ; 669 emprises.
 
 Espaces naturels protégés. 150 dans la Vienne. OSM les modélise en `boundary=protected_area` avec `protect_class` selon le statut juridique.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1165,7 +1166,7 @@ Espaces naturels protégés. 150 dans la Vienne. OSM les modélise en `boundary=
 
 Ouvrages surfaciques : emprises de ponts et écluses. 136 entités dans la Vienne.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1205,7 +1206,7 @@ Ouvrages surfaciques : emprises de ponts et écluses. 136 entités dans la Vienn
 
 Postes électriques (emprises), 67 dans la Vienne.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1237,7 +1238,7 @@ Postes électriques (emprises), 67 dans la Vienne.
 
 Pistes d'aérodrome, 30 dans la Vienne.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1270,7 +1271,7 @@ Pistes d'aérodrome, 30 dans la Vienne.
 
 Aérodromes et héliports, en emprise. 21 dans la Vienne, dont l'aéroport de Poitiers-Biard.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1309,7 +1310,7 @@ Aérodromes et héliports, en emprise. 21 dans la Vienne, dont l'aéroport de Po
 
 Communes → relations `type=boundary` + `boundary=administrative` + `admin_level=8`. Chaque commune garde son propre contour (polygone simple) : les limites communes à deux voisines ne sont pas mutualisées, contrairement à la pratique OSM, mais l'identité `cleabs` reste entière et la géométrie est celle de la BD TOPO. 34 877 communes en France, 13 intersectant Poitiers.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1360,7 +1361,7 @@ Communes → relations `type=boundary` + `boundary=administrative` + `admin_leve
 
 Cantons → relations `type=boundary` + `boundary=political` + `political_division=canton`. Circonscriptions électorales départementales, pas des collectivités : OSM les range sous `political`, pas `administrative`. 2 054 en France, 8 intersectant Poitiers.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1397,7 +1398,7 @@ Cantons → relations `type=boundary` + `boundary=political` + `political_divisi
 
 Arrondissements départementaux → relations `type=boundary` + `boundary=administrative` + `admin_level=7`. 332 en France.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1433,7 +1434,7 @@ Arrondissements départementaux → relations `type=boundary` + `boundary=admini
 
 Intercommunalités → relations `type=boundary` + `boundary=local_authority`, la nature juridique dans `local_authority:FR` (convention OSM France). 1 265 EPCI à fiscalité propre en France.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1473,7 +1474,7 @@ Intercommunalités → relations `type=boundary` + `boundary=local_authority`, l
 
 Départements → relations `type=boundary` + `boundary=administrative` + `admin_level=6`. 101 en France.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1508,7 +1509,7 @@ Départements → relations `type=boundary` + `boundary=administrative` + `admin
 
 Toponymes de lieux non habités, en points. Mesures sur le département 86, 14 696 points — dont 3 109 bois nommés.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1541,7 +1542,7 @@ Toponymes de lieux non habités, en points. Mesures sur le département 86, 14 6
 
 Constructions ponctuelles remarquables : croix, antennes, clochers, éoliennes. Mesures sur le département 86, 4 161 points.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1593,7 +1594,7 @@ Pylônes des lignes haute tension, 3 994 dans la Vienne. Un pylône est un somme
 
 Couche ponctuelle en `point_mode: shared` : le nœud est mutualisé avec les sommets existants.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1625,7 +1626,7 @@ Couche ponctuelle en `point_mode: shared` : le nœud est mutualisé avec les som
 
 Points d'eau remarquables : sources, fontaines, lavoirs, citernes. Mesures sur le département 86, 2 906 points.
 
-| Champ BD Topo | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
 |---|---|---|---|---|
 | — | (toujours) | `source` | IGN BD TOPO® 3.5 |  |
 | cleabs | (valeur reprise telle quelle) | `ref:FR:IGN:cleabs` | {cleabs} |  |
@@ -1669,3 +1670,71 @@ Points d'eau remarquables : sources, fontaines, lavoirs, citernes. Mesures sur l
 | id_ban_odonyme |  | (non converti) |  | Idem. ; métadonnée commune |
 | importance |  | (non converti) |  | Hiérarchie d'affichage cartographique, sans équivalent OSM. |
 | etat_de_l_objet |  | (non converti) |  | Non discriminant sur cette couche. |
+
+## irve
+
+Infrastructures de recharge pour véhicules électriques : fichier national consolidé par Etalab, au schéma IRVE statique (v2.3). Une ligne du fichier est un point de charge (PDC) ; en OSM, l'objet est la station (`amenity=charging_station`), qui regroupe ses points de charge et compte ses prises par type. Licence Ouverte 2.0.
+
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+|---|---|---|---|---|
+| — | (toujours) | `amenity` | charging_station |  |
+| — | (toujours) | `source` | Base nationale des IRVE (data.gouv.fr) |  |
+| id_station_itinerance | (valeur reprise telle quelle) | `ref:EU:EVSE` | {id_station_itinerance} |  |
+| nom_operateur | (valeur reprise telle quelle) | `operator` | = valeur source |  |
+| nom_enseigne | (valeur reprise telle quelle) | `network` | = valeur source |  |
+| nom_amenageur | (valeur reprise telle quelle) | `owner` | = valeur source |  |
+| siren_amenageur | (valeur reprise telle quelle) | `owner:ref:FR:SIREN` | = valeur source |  |
+| date_mise_en_service | (valeur reprise telle quelle) | `start_date` | = valeur source |  |
+| nb_pdc | (valeur reprise telle quelle) | `capacity` | = valeur source | motif : Nombre de points de charge distincts du fichier, et non le `nbre_pdc` déclaré par le producteur (conservé sous `irve:nbre_pdc`) : les deux divergent quand une station n'est publiée qu'en partie. ; ignoré si valeur ∈ {0} |
+| horaires | (valeur reprise telle quelle) | `opening_hours` | = valeur source | motif : Le schéma IRVE impose la syntaxe OSM pour `horaires`, reprise telle quelle. |
+| nb_type_2 | (valeur reprise telle quelle) | `socket:type2` | = valeur source | ignoré si valeur ∈ {0} |
+| puissance_type_2 | (valeur reprise telle quelle) | `socket:type2:output` | = valeur source |  |
+| nb_type_2_cable | (valeur reprise telle quelle) | `socket:type2_cable` | = valeur source | ignoré si valeur ∈ {0} |
+| nb_combo_ccs | (valeur reprise telle quelle) | `socket:type2_combo` | = valeur source | ignoré si valeur ∈ {0} |
+| puissance_combo_ccs | (valeur reprise telle quelle) | `socket:type2_combo:output` | = valeur source |  |
+| nb_chademo | (valeur reprise telle quelle) | `socket:chademo` | = valeur source | ignoré si valeur ∈ {0} |
+| puissance_chademo | (valeur reprise telle quelle) | `socket:chademo:output` | = valeur source |  |
+| nb_type_ef | (valeur reprise telle quelle) | `socket:typee` | = valeur source | motif : La prise « E/F » du schéma est la prise domestique française (type E, compatible F) : `socket:typee`. ; ignoré si valeur ∈ {0} |
+| puissance_type_ef | (valeur reprise telle quelle) | `socket:typee:output` | = valeur source | motif : La prise « E/F » du schéma est la prise domestique française (type E, compatible F) : `socket:typee`. |
+| tous_gratuits | yes | `fee` | no | motif : Un seul point de charge payant rend la station payante. |
+| tous_gratuits | no | `fee` | yes | motif : Un seul point de charge payant rend la station payante. |
+| paiement_cb_station | (valeur reprise telle quelle) | `payment:credit_cards` | = valeur source |  |
+| reservation_station | yes | `reservation` | yes |  |
+| reservation_station | no | `reservation` | no |  |
+| accessibilite_pmr | Réservé PMR | `wheelchair` | designated |  |
+| accessibilite_pmr | Accessible mais non réservé PMR | `wheelchair` | yes |  |
+| accessibilite_pmr | Non accessible | `wheelchair` | no |  |
+| condition_acces | condition_acces = Accès libre | `access` | yes | branche 1 — exclusif, première correspondance |
+| implantation_station | implantation_station = Parking privé réservé à la clientèle | `access` | customers | branche 2 — exclusif, première correspondance |
+| nom_station | (valeur reprise telle quelle) | `irve:nom_station` | = valeur source | motif : Souvent un libellé technique du producteur, pas un nom d'usage : le poser en `name` afficherait des codes sur la carte. |
+| nbre_pdc | (valeur reprise telle quelle) | `irve:nbre_pdc` | = valeur source |  |
+| implantation_station | (valeur reprise telle quelle) | `irve:implantation_station` | = valeur source |  |
+| condition_acces | (valeur reprise telle quelle) | `irve:condition_acces` | = valeur source |  |
+| adresse_station | (valeur reprise telle quelle) | `irve:adresse_station` | = valeur source |  |
+| code_insee_commune | (valeur reprise telle quelle) | `irve:code_insee_commune` | = valeur source |  |
+| tarification | (valeur reprise telle quelle) | `irve:tarification` | = valeur source |  |
+| paiement_acte_station | (valeur reprise telle quelle) | `irve:paiement_acte` | = valeur source |  |
+| paiement_autre_station | (valeur reprise telle quelle) | `irve:paiement_autre` | = valeur source |  |
+| nb_autre | (valeur reprise telle quelle) | `irve:prises_autres` | = valeur source | ignoré si valeur ∈ {0} |
+| restriction_gabarit | (valeur reprise telle quelle) | `irve:restriction_gabarit` | = valeur source |  |
+| station_deux_roues | (valeur reprise telle quelle) | `irve:station_deux_roues` | = valeur source |  |
+| telephone_operateur | (valeur reprise telle quelle) | `irve:telephone_operateur` | = valeur source |  |
+| date_maj | (valeur reprise telle quelle) | `irve:date_maj` | = valeur source |  |
+| coordonneesXY |  | (non converti) |  | Coordonnées publiées par le producteur ; on lit celles, vérifiées, de la consolidation. |
+| id_station_local |  | (non converti) |  | Identifiant interne du producteur, sans portée hors de son système. |
+| id_pdc_local |  | (non converti) |  | Idem, au niveau du point de charge. |
+| contact_amenageur |  | (non converti) |  | Adresse de contact administrative, pas une information du lieu. |
+| contact_operateur |  | (non converti) |  | Idem. |
+| raccordement |  | (non converti) |  | Mode de raccordement au réseau électrique, sans intérêt cartographique. |
+| num_pdl |  | (non converti) |  | Numéro de point de livraison Enedis, donnée de gestion. |
+| observations |  | (non converti) |  | Texte libre non structuré, de qualité très variable. |
+| datagouv_dataset_id |  | (non converti) |  | Métadonnée de consolidation (jeu d'origine sur data.gouv.fr). |
+| datagouv_resource_id |  | (non converti) |  | Idem (fichier d'origine). |
+| datagouv_organization_or_owner |  | (non converti) |  | Idem (producteur d'origine). |
+| created_at |  | (non converti) |  | Métadonnée de consolidation. |
+| last_modified |  | (non converti) |  | Métadonnée de consolidation. |
+| consolidated_code_postal |  | (non converti) |  | Recalcul de la consolidation ; l'adresse est conservée sous irve:adresse_station. |
+| consolidated_commune |  | (non converti) |  | Idem. |
+| consolidated_is_lon_lat_correct |  | (non converti) |  | Indicateur de contrôle de la consolidation. |
+| consolidated_is_code_insee_verified |  | (non converti) |  | Idem. |
+| consolidated_is_code_insee_modified |  | (non converti) |  | Idem. |

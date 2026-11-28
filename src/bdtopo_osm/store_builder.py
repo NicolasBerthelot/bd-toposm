@@ -103,7 +103,7 @@ class SqliteBuilder(OsmBuilder):
     def _tag_node(self, node_id: int, tags: dict[str, str]) -> None:
         for k, v in tags.items():
             self._node_tags.append((node_id, k, v))
-        cleabs = tags.get(store.CLEABS_TAG)
+        cleabs = store.identity_of(tags)
         if cleabs:
             self._idmap.append((cleabs, "node", node_id))
 
@@ -111,7 +111,7 @@ class SqliteBuilder(OsmBuilder):
         self._ways.append((way_id, self.stamp))
         self._way_nodes.extend((way_id, seq, n) for seq, n in enumerate(nodes))
         self._way_tags.extend((way_id, k, v) for k, v in tags.items())
-        cleabs = tags.get(store.CLEABS_TAG)
+        cleabs = store.identity_of(tags)
         if cleabs:
             self._idmap.append((cleabs, "way", way_id))
         self._bump()
@@ -122,7 +122,7 @@ class SqliteBuilder(OsmBuilder):
             (relation_id, seq, mtype, mid, role) for seq, (mtype, mid, role) in enumerate(members)
         )
         self._relation_tags.extend((relation_id, k, v) for k, v in tags.items())
-        cleabs = tags.get(store.CLEABS_TAG)
+        cleabs = store.identity_of(tags)
         if cleabs:
             self._idmap.append((cleabs, "relation", relation_id))
         self._bump()

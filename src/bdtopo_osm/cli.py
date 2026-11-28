@@ -13,11 +13,16 @@ RULES_DIR = Path(__file__).resolve().parents[2] / "rules"
 def _cmd_convert(args) -> int:
     from .pipeline import convert, format_report, socle_layers
 
-    if args.layers.strip() == "socle":
-        layers = socle_layers(Path(args.rules) / "socle.yaml")
-        print(f"Socle OSM-utile : {len(layers)} couches")
-    else:
-        layers = [name.strip() for name in args.layers.split(",") if name.strip()]
+    # `socle` se développe en ses couches, et se combine avec d'autres :
+    # `--layers socle,irve` ajoute une source tierce au socle BD Topo.
+    layers = []
+    for name in (n.strip() for n in args.layers.split(",")):
+        if name == "socle":
+            socle = socle_layers(Path(args.rules) / "socle.yaml")
+            print(f"Socle OSM-utile : {len(socle)} couches")
+            layers += socle
+        elif name:
+            layers.append(name)
     if not args.output and not args.db:
         print("Il faut au moins --output (fichier .osm) ou --db (base SQLite).", file=sys.stderr)
         return 2
@@ -26,8 +31,17 @@ def _cmd_convert(args) -> int:
         # Sans .osm demandé, rien n'oblige à garder le graphe en mémoire.
         engine = "sqlite" if (args.db and not args.output) else "memory"
 
+    inputs = {}
+    for item in args.input or []:
+        layer, sep, path = item.partition("=")
+        if not sep:
+            print(f"--input attend couche=chemin, pas {item!r}", file=sys.stderr)
+            return 2
+        inputs[layer.strip()] = Path(path)
+
     builder, reports, written = convert(
-        layers, args.territoire, args.output, args.rules, db=args.db, engine=engine
+        layers, args.territoire, args.output, args.rules, db=args.db, engine=engine,
+        inputs=inputs,
     )
     print(format_report(reports, builder, written))
 
@@ -162,6 +176,12 @@ def main(argv: list[str] | None = None) -> int:
         help="auto : sqlite si --db sans --output (échelle département), sinon mémoire",
     )
     p.add_argument("--rules", type=Path, default=RULES_DIR, help="répertoire des règles")
+    p.add_argument(
+        "--input",
+        action="append",
+        metavar="COUCHE=CHEMIN",
+        help="fichier local remplaçant l'URL déclarée par une source tierce (répétable)",
+    )
     p.add_argument(
         "--strict",
         action="store_true",
