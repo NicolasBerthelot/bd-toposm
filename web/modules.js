@@ -48,7 +48,7 @@
   var ZOOM_TUILES = 16;
 
   // Tag d'identifiant → couche, pour les sources hors BD Topo.
-  var IDENTIFIANTS = { 'ref:EU:EVSE': 'irve' };
+  var IDENTIFIANTS = { 'ref:EU:EVSE': 'irve', 'annuaire:id': 'annuaire_service_public' };
 
   var context, prefixes, actif = null, liste, badge;
 

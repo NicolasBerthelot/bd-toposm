@@ -4,6 +4,7 @@
     "Adresses & voirie",
     "Bâtiment & urbanisme",
     "Mobilités",
+    "Services au public",
     "Énergie & environnement",
     "Limites administratives"
   ],
@@ -101,6 +102,24 @@
         "mode": "signalement",
         "libelle": "Publier au schéma IRVE statique",
         "url": "https://schema.data.gouv.fr/etalab/schema-irve-statique/latest.html"
+      }
+    },
+    {
+      "id": "services",
+      "label": "Services publics",
+      "famille": "Services au public",
+      "couches": [
+        "annuaire_service_public"
+      ],
+      "description": "Guichets de l’administration : mairies, France services, gendarmeries, CCAS, centres des finances publiques… avec horaires et contacts.",
+      "source": "Annuaire de l’administration (DILA, service-public.fr)",
+      "licence": "Licence Ouverte 2.0",
+      "minZoom": 13,
+      "tileZoom": 14,
+      "contribution": {
+        "mode": "signalement",
+        "libelle": "Consulter l’Annuaire de l’administration",
+        "url": "https://lannuaire.service-public.gouv.fr/"
       }
     },
     {

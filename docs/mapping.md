@@ -38,6 +38,7 @@ classification exclusive ; « (non converti) » un champ écarté, avec son moti
 | [pylone](#pylone) | `power` | 25 | 20 |
 | [detail_hydrographique](#detail-hydrographique) | `natural` | 42 | 21 |
 | [irve](#irve) | `access` | 61 | 18 |
+| [annuaire_service_public](#annuaire-service-public) | `annuaire:type_service` | 77 | 37 |
 
 ### Couches examinées et hors socle
 
@@ -1738,3 +1739,87 @@ Infrastructures de recharge pour véhicules électriques : fichier national cons
 | consolidated_is_lon_lat_correct |  | (non converti) |  | Indicateur de contrôle de la consolidation. |
 | consolidated_is_code_insee_verified |  | (non converti) |  | Idem. |
 | consolidated_is_code_insee_modified |  | (non converti) |  | Idem. |
+
+## annuaire_service_public
+
+Guichets de l'Annuaire de l'administration (DILA, service-public.fr) : mairies, gendarmeries, France services, CCAS, centres des finances publiques… Un enregistrement est un guichet localisé, avec ses horaires, ses contacts et son ou ses types (`pivot`). Licence Ouverte 2.0. Mesures sur la Vienne : 691 guichets, 26 sans coordonnées.
+
+| Champ source | Valeur / condition | Tag OSM | Valeur OSM | Remarque |
+|---|---|---|---|---|
+| statut_de_diffusion | statut_de_diffusion = false | (entité écartée) |  | Fiche non diffusable selon l'annuaire. |
+| nom | (valeur reprise telle quelle) | `name` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| — | (toujours) | `source` | Annuaire de l'administration (DILA, service-public.fr) | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| id | (valeur reprise telle quelle) | `annuaire:id` | {id} | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| url_service_public | (valeur reprise telle quelle) | `annuaire:url` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| type_service | (valeur reprise telle quelle) | `annuaire:type_service` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| types_service | (valeur reprise telle quelle) | `annuaire:types_service` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| siret | (valeur reprise telle quelle) | `ref:FR:SIRET` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| site_internet_principal | (valeur reprise telle quelle) | `website` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| adresse_courriel | (valeur reprise telle quelle) | `email` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| adresse_code_postal | (valeur reprise telle quelle) | `addr:postcode` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| adresse_commune | (valeur reprise telle quelle) | `addr:city` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| adresse_voie | (valeur reprise telle quelle) | `annuaire:adresse` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| adresse_complement | (valeur reprise telle quelle) | `annuaire:adresse_complement` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| date_modification_datetime | (valeur reprise telle quelle) | `annuaire:date_maj` | = valeur source | motif : Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous `annuaire:id`, avec le lien vers la fiche service-public.fr. |
+| telephone_principal | (arbitrage par fonction) | `compute:telephone_fr` |  |  |
+| telephones_autres | (valeur reprise telle quelle) | `annuaire:telephones_autres` | = valeur source |  |
+| adresse_voie | (arbitrage par fonction) | `compute:adresse_fr` |  |  |
+| horaires_osm | (valeur reprise telle quelle) | `opening_hours` | = valeur source | motif : Plages de l'annuaire converties en syntaxe OSM, créneaux regroupés par jour : en `opening_hours`, une règle visant un jour déjà cité remplace la précédente au lieu de s'y ajouter. ; si horaires_commentaires vide et commentaire_plage_ouverture vide |
+| horaires_osm | (valeur reprise telle quelle) | `annuaire:horaires` | = valeur source | si (horaires_commentaires renseigné) ou (commentaire_plage_ouverture renseigné) |
+| horaires_commentaires | (valeur reprise telle quelle) | `annuaire:horaires_commentaire` | = valeur source | si (horaires_commentaires renseigné) ou (commentaire_plage_ouverture renseigné) |
+| commentaire_plage_ouverture | (valeur reprise telle quelle) | `annuaire:commentaire_plage_ouverture` | = valeur source | si (horaires_commentaires renseigné) ou (commentaire_plage_ouverture renseigné) |
+| type_service | type_service = mairie | `amenity` | townhall | branche 1 — exclusif, première correspondance |
+| type_service | type_service ∈ {gendarmerie, gendarmerie_moto, gendarmerie_departementale} | `amenity` | police | branche 2 — exclusif, première correspondance |
+| type_service | type_service ∈ {gendarmerie, gendarmerie_moto, gendarmerie_departementale} | `police:FR` | gendarmerie | branche 2 — exclusif, première correspondance |
+| type_service | type_service = commissariat_police | `amenity` | police | branche 3 — exclusif, première correspondance |
+| type_service | type_service = commissariat_police | `police:FR` | police | branche 3 — exclusif, première correspondance |
+| type_service | type_service = police_municipale | `amenity` | police | branche 4 — exclusif, première correspondance |
+| type_service | type_service = police_municipale | `police:FR` | police_municipale | branche 4 — exclusif, première correspondance |
+| type_service | type_service ∈ {prefecture, sous_pref, prefecture_greffe_associations} | `office` | government | branche 5 — exclusif, première correspondance |
+| type_service | type_service ∈ {prefecture, sous_pref, prefecture_greffe_associations} | `government` | prefecture | branche 5 — exclusif, première correspondance |
+| type_service | type_service ∈ {sip, sie, tresorerie, dd_fip, hypotheque} | `office` | government | branche 6 — exclusif, première correspondance |
+| type_service | type_service ∈ {sip, sie, tresorerie, dd_fip, hypotheque} | `government` | tax | branche 6 — exclusif, première correspondance |
+| type_service | type_service ∈ {caf, cpam, msa} | `office` | government | branche 7 — exclusif, première correspondance |
+| type_service | type_service ∈ {caf, cpam, msa} | `government` | social_security | branche 7 — exclusif, première correspondance |
+| type_service | type_service ∈ {ccas, mds} | `office` | government | branche 8 — exclusif, première correspondance |
+| type_service | type_service ∈ {ccas, mds} | `government` | social_services | branche 8 — exclusif, première correspondance |
+| type_service | type_service ∈ {france_travail, cap_emploi} | `office` | employment_agency | branche 9 — exclusif, première correspondance |
+| type_service | type_service = france_services | `office` | government | branche 10 — exclusif, première correspondance ; motif : Maison France services : service public de proximité, d'où `office=government`. Pas de sous-type `government=*` établi ; le type reste lisible sous `annuaire:type_service`. |
+| — | (sinon) | `fixme` | Type de guichet sans équivalent OSM établi : voir annuaire:type_service | branche 11 — exclusif, première correspondance |
+| copyright |  | (non converti) |  | Mention de la DILA, reprise dans l'attribution du site. |
+| categorie |  | (non converti) |  | Catégorie interne à l'annuaire (service local, service d'information locale). |
+| version_type |  | (non converti) |  | Métadonnée de publication de l'annuaire. |
+| version_source |  | (non converti) |  | Idem. |
+| version_etat_modification |  | (non converti) |  | Idem. |
+| statut_de_diffusion |  | (non converti) |  | Lu par `drop:` (fiches non diffusables). |
+| date_creation |  | (non converti) |  | Date de création de la fiche, pas du service. |
+| date_creation_datetime |  | (non converti) |  | Idem. |
+| date_modification |  | (non converti) |  | Doublon texte de date_modification_datetime. |
+| date_diffusion |  | (non converti) |  | Métadonnée de publication. |
+| code_insee_commune |  | (non converti) |  | Commune de rattachement de la fiche ; l'objet est localisé par ses coordonnées. |
+| ancien_code_pivot |  | (non converti) |  | Identifiant de l'ancienne version de l'annuaire. |
+| ancien_identifiant |  | (non converti) |  | Idem. |
+| ancien_nom |  | (non converti) |  | Nom antérieur, sans usage cartographique. |
+| itm_identifiant |  | (non converti) |  | Identifiant technique interne. |
+| partenaire |  | (non converti) |  | Producteur partenaire de la fiche (métadonnée). |
+| partenaire_identifiant |  | (non converti) |  | Idem. |
+| partenaire_date_modification |  | (non converti) |  | Idem. |
+| siren |  | (non converti) |  | Le SIRET, plus précis (l'établissement), est repris. |
+| sigle |  | (non converti) |  | Une seule fiche renseignée dans la Vienne. |
+| mission |  | (non converti) |  | Texte de présentation, souvent long : hors du champ d'un objet cartographique. |
+| information_complementaire |  | (non converti) |  | Texte libre. |
+| texte_reference |  | (non converti) |  | Références juridiques. |
+| hierarchie |  | (non converti) |  | Rattachement administratif (services centraux). |
+| organigramme |  | (non converti) |  | Liens vers des organigrammes. |
+| affectation_personne |  | (non converti) |  | Noms des responsables : données personnelles, non reprises. |
+| formulaire_contact |  | (non converti) |  | Lien de formulaire ; le site web et le courriel suffisent à un objet cartographique. |
+| reseau_social |  | (non converti) |  | Liste de comptes de réseaux sociaux, hors du champ de la démonstration. |
+| application_mobile |  | (non converti) |  | Idem. |
+| telecopie |  | (non converti) |  | Télécopie, en voie d'abandon. |
+| telephone_accessible |  | (non converti) |  | Numéros d'accessibilité (sourds, malentendants) ; structure à étudier avant de les reprendre. |
+| service_disponible |  | (non converti) |  | Services en ligne associés. |
+| sve |  | (non converti) |  | Saisine par voie électronique. |
+| tchat |  | (non converti) |  | Lien de discussion en ligne. |
+| annuaire |  | (non converti) |  | Lien vers un annuaire tiers. |
+| type_organisme |  | (non converti) |  | Rempli surtout pour les services centraux. |
+| type_repertoire |  | (non converti) |  | Idem. |

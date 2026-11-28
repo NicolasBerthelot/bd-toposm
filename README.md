@@ -32,7 +32,8 @@ couches IGN.
 | 5 | Propagation de classe (bretelles, ronds-points), relations d'itinéraire et de cours d'eau | à faire |
 | 6a | Sources tierces : lecteur CSV, identifiant générique, IRVE | ✅ |
 | 6b | Accueil des guichets, export local (GeoJSON, CSV, OSM) | ✅ |
-| 6c | Annuaire du service public, BAN, BDNB (enrichissement du bâti) | à faire |
+| 6c | Annuaire de l'administration (DILA) : lecteur JSON, préparateurs, horaires | ✅ |
+| 6d | BAN, BDNB (enrichissement du bâti) | à faire |
 
 ## Usage
 
@@ -158,9 +159,57 @@ OSM est la station, `amenity=charging_station` avec `ref:EU:EVSE` =
   regrouper fusionnerait des stations sans rapport.
 
 Le module **Recharge électrique** les montre seules, dès le zoom 13.
+Vérifié sur le fichier consolidé réel du 28/11/2026 (107 Mo) : `--strict` passe
+sans champ inconnu, 962 stations sur l'emprise de la Vienne, 15 lignes
+« Non concerné » écartées.
 L'extrait `tests/data/irve_extrait.csv` est fictif mais suit les colonnes du
 consolidé ; sur le fichier réel, `--strict` signalera toute colonne que la
 règle ne connaît pas.
+
+### Annuaire de l'administration — guichets publics
+
+`rules/annuaire_service_public.yaml` lit l'export JSON de l'annuaire
+(DILA, portail OpenDataSoft de service-public.fr, Licence Ouverte 2.0). Les
+adresses, téléphones, sites et horaires y sont des **listes JSON sérialisées**
+dans des chaînes : un **préparateur** (`preparateurs.py`, `preparer:` dans le
+bloc `source:`) les déplie en colonnes simples avant les règles. Il déclare
+les champs qu'il consomme ; tous les autres restent soumis à `--strict`. Les
+arbitrages restent dans le YAML :
+
+- **Type de guichet** (`pivot`) → `amenity=townhall`, `amenity=police` +
+  `police:FR=gendarmerie|police|police_municipale`, `office=government` +
+  `government=prefecture|tax|social_security|social_services`,
+  `office=employment_agency`. Les missions locales, chambres consulaires, PMI
+  et autres types sans équivalent consensuel sortent avec un `fixme` (150 sur
+  la Vienne), jamais avec un tag approchant.
+- **Horaires** : les plages (jours, deux créneaux) deviennent `opening_hours`,
+  **regroupées par jour**. En `opening_hours`, `Mo 08:30-12:00; Mo 14:00-17:00`
+  ne garde que l'après-midi, et l'annuaire découpe souvent un même jour en
+  deux plages. Quand un commentaire accompagne les plages (« fermé en
+  juillet-août », « semaines impaires », « sur rendez-vous »), les horaires ne
+  disent plus toute la vérité : ils restent sous `annuaire:horaires`, à côté
+  du commentaire, et `opening_hours` n'est pas posé.
+- **Adresse** : l'adresse physique, jamais l'adresse postale (boîte postale).
+  Numéro et voie sont découpés quand la voie commence par un type de voie,
+  `addr:place` pour un lieu-dit. Une adresse ambiguë reste sous
+  `annuaire:adresse`.
+- **Téléphone** au format international (`+33 5 49 …`) quand il a la forme
+  d'un numéro français, sinon tel quel. Les noms des responsables
+  (`affectation_personne`) ne sont pas repris : ce sont des données
+  personnelles.
+- **Identifiant** : aucun tag OSM établi, d'où `annuaire:id` (l'UUID de la
+  fiche) et `annuaire:url` (la fiche sur service-public.fr).
+
+Sur la Vienne (export du 28/11/2026, 691 fiches) : 661 guichets convertis, 27
+sans coordonnées écartés, 388 `opening_hours`, 61 horaires commentés laissés
+sous `annuaire:horaires`.
+
+**Doublons avec la BD TOPO.** `zone_d_activite_ou_d_interet` porte déjà des
+mairies et des gendarmeries, en surfaces : 7 `amenity=townhall` et 6
+`amenity=police` sur Poitiers. Les guichets de l'annuaire sont des points
+séparés, dans leur propre guichet « Services publics ». Les rattacher à la
+surface BD TOPO exigerait un appariement spatial, donc une heuristique, ce que
+le projet s'interdit ailleurs. C'est une étape à part.
 
 ## L'échelle du département
 
