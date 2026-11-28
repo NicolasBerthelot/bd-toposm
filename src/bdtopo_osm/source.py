@@ -61,7 +61,12 @@ def resolve_territoire(spec: str):
 class SourceSpec:
     """Bloc `source:` d'une règle.
 
-    `type` : `bdtopo` (défaut) ou `csv` (points, une colonne par coordonnée).
+    `type` : `bdtopo` (défaut), `csv` (points, une colonne par coordonnée) ou
+    `json` (liste d'enregistrements, comme l'export d'un portail OpenDataSoft).
+    `preparer` : fonction Python (`preparateurs.py`) qui aplatit un
+    enregistrement imbriqué en colonnes simples avant les règles. Elle déclare
+    les champs qu'elle consomme ; les autres passent tels quels, et restent
+    soumis au contrôle de couverture.
     `url` / `path` : emplacement par défaut du fichier ; `--input couche=…` le
     remplace à la ligne de commande (fichier téléchargé une fois, par exemple).
     `lon` / `lat` : colonnes des coordonnées WGS84.
@@ -86,6 +91,7 @@ class SourceSpec:
     aggregate: dict[str, dict] = field(default_factory=dict)
     cles_invalides: list[str] = field(default_factory=list)
     label: str = "BD TOPO®"
+    preparer: str | None = None
 
     @classmethod
     def from_doc(cls, doc: dict | None) -> "SourceSpec":
@@ -96,10 +102,15 @@ class SourceSpec:
         if unknown:
             raise ValueError(f"clés inconnues dans `source:` : {', '.join(sorted(unknown))}")
         spec = cls(**doc)
-        if spec.type not in ("bdtopo", "csv"):
+        if spec.type not in ("bdtopo", "csv", "json"):
             raise ValueError(f"type de source inconnu : {spec.type!r}")
-        if spec.type == "csv" and not (spec.lon and spec.lat):
-            raise ValueError("une source `csv` doit nommer ses colonnes `lon` et `lat`")
+        if spec.type != "bdtopo" and not (spec.lon and spec.lat):
+            raise ValueError(f"une source `{spec.type}` doit nommer ses colonnes `lon` et `lat`")
+        if spec.preparer is not None:
+            from .preparateurs import PREPARATEURS
+
+            if spec.preparer not in PREPARATEURS:
+                raise ValueError(f"préparateur inconnu : {spec.preparer!r}")
         return spec
 
     def consumed_fields(self) -> set[str]:
@@ -111,6 +122,10 @@ class SourceSpec:
         out = {f for f in (self.lon, self.lat, self.group_by) if f}
         for agg in self.aggregate.values():
             out |= {v for k, v in agg.items() if k in _AGGREGATS or k == "where"}
+        if self.preparer is not None:
+            from .preparateurs import PREPARATEURS
+
+            out |= set(PREPARATEURS[self.preparer].lit)
         return out
 
 
@@ -121,8 +136,8 @@ def load_layer(layer_name: str, terr, spec: SourceSpec | None = None,
                input_path: str | Path | None = None) -> gpd.GeoDataFrame:
     """Entités entières intersectant le territoire, en EPSG:4326."""
     spec = spec or SourceSpec()
-    if spec.type == "csv":
-        return _load_csv(layer_name, terr, spec, input_path)
+    if spec.type in ("csv", "json"):
+        return _load_points(layer_name, terr, spec, input_path)
     return _load_bdtopo(layer_name, terr)
 
 
@@ -163,8 +178,19 @@ def parse_bool(value: Any) -> bool | None:
     return None
 
 
-def _load_csv(layer_name: str, terr, spec: SourceSpec,
-              input_path: str | Path | None) -> gpd.GeoDataFrame:
+def _read_json(location) -> list[dict]:
+    import json
+    import urllib.request
+
+    if str(location).startswith(("http://", "https://")):
+        with urllib.request.urlopen(str(location)) as response:  # noqa: S310 (URL de la règle)
+            return json.load(response)
+    with open(location, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _load_points(layer_name: str, terr, spec: SourceSpec,
+                 input_path: str | Path | None) -> gpd.GeoDataFrame:
     import geopandas as gpd
     import pandas as pd
 
@@ -175,8 +201,27 @@ def _load_csv(layer_name: str, terr, spec: SourceSpec,
     started = time.time()
     # Tout en texte : un code INSEE ou un SIREN lu comme entier perdrait ses
     # zéros de tête. Les nombres sont convertis par les règles quand il le faut.
-    df = pd.read_csv(location, sep=spec.sep, dtype=str, keep_default_na=False,
-                     na_values=[""], encoding="utf-8")
+    if spec.type == "json":
+        records = _read_json(location)
+        if spec.preparer is not None:
+            from .preparateurs import PREPARATEURS
+
+            prepare = PREPARATEURS[spec.preparer]
+            records = [prepare(r) for r in records]
+        # Même convention que le CSV : du texte ou rien. Une chaîne vide n'est
+        # pas une valeur.
+        records = [
+            {k: (None if v is None or (isinstance(v, str) and not v.strip())
+                 else v if isinstance(v, str) else str(v)) for k, v in r.items()}
+            for r in records
+        ]
+        df = pd.DataFrame.from_records(records)
+        if spec.lon not in df.columns:
+            df[spec.lon] = None
+            df[spec.lat] = None
+    else:
+        df = pd.read_csv(location, sep=spec.sep, dtype=str, keep_default_na=False,
+                         na_values=[""], encoding="utf-8")
     rows_read = len(df)
 
     for col in spec.booleens:

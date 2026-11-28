@@ -52,6 +52,7 @@ couches:
 # `--layers irve`. Elles figurent dans la table de correspondance.
 sources_tierces:
   - layer: irve                          # Base nationale des IRVE, stations de recharge
+  - layer: annuaire_service_public       # Annuaire de l'administration (DILA), guichets
 
 # Couches examinées et volontairement hors socle. Chaque exclusion est un
 # arbitrage, pas un oubli.

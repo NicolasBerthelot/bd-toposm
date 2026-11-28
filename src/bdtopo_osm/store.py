@@ -183,7 +183,7 @@ CLEABS_TAG = "ref:FR:IGN:cleabs"
 # par héritage : la renommer imposerait une migration pour rien, les valeurs
 # ne se recouvrent pas d'une source à l'autre). Une règle déclare le sien par
 # `identifiant:` ; le pipeline refuse un tag absent de cette liste.
-IDENTITY_TAGS = (CLEABS_TAG, "ref:EU:EVSE")
+IDENTITY_TAGS = (CLEABS_TAG, "ref:EU:EVSE", "annuaire:id")
 
 
 def identity_of(tags: dict[str, str]) -> str | None:

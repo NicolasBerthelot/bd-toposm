@@ -1,0 +1,162 @@
+layer: annuaire_service_public
+description: >-
+  Guichets de l'Annuaire de l'administration (DILA, service-public.fr) :
+  mairies, gendarmeries, France services, CCAS, centres des finances
+  publiques… Un enregistrement est un guichet localisé, avec ses horaires,
+  ses contacts et son ou ses types (`pivot`). Licence Ouverte 2.0. Mesures
+  sur la Vienne : 691 guichets, 26 sans coordonnées.
+
+source:
+  type: json
+  label: Annuaire de l'administration (DILA)
+  # Export complet du jeu sur le portail de l'annuaire (OpenDataSoft). Pour
+  # un département, mieux vaut le filtrer à la source et passer le fichier
+  # par `--input` :
+  # …/exports/json?where=startswith(code_insee_commune,"86")
+  url: https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/exports/json
+  # Adresses, téléphones et horaires sont des listes JSON : le préparateur
+  # les déplie (cf. preparateurs.annuaire_service_public).
+  preparer: annuaire_service_public
+  lon: longitude
+  lat: latitude
+
+identifiant: "annuaire:id"
+report_key: "annuaire:type_service"
+
+drop:
+  - when: {statut_de_diffusion: "false"}
+    reason: Fiche non diffusable selon l'annuaire.
+
+rules:
+
+  - set:
+      name: {from: nom}
+      source: "Annuaire de l'administration (DILA, service-public.fr)"
+      "annuaire:id": "{id}"
+      "annuaire:url": {from: url_service_public}
+      "annuaire:type_service": {from: type_service}
+      "annuaire:types_service": {from: types_service}
+      "ref:FR:SIRET": {from: siret}
+      website: {from: site_internet_principal}
+      email: {from: adresse_courriel}
+      "addr:postcode": {from: adresse_code_postal}
+      "addr:city": {from: adresse_commune}
+      "annuaire:adresse": {from: adresse_voie}
+      "annuaire:adresse_complement": {from: adresse_complement}
+      "annuaire:date_maj": {from: date_modification_datetime}
+    motif: >-
+      Aucun tag OSM établi pour l'identifiant de l'annuaire : il reste sous
+      `annuaire:id`, avec le lien vers la fiche service-public.fr.
+
+  - compute: {use: telephone_fr, args: {champ: telephone_principal}}
+    motif: >-
+      Numéro réécrit au format international (+33), recommandé par OSM France,
+      quand il a la forme d'un numéro français à dix chiffres ; sinon repris
+      tel quel (3939, numéros courts).
+
+  - set:
+      "annuaire:telephones_autres": {from: telephones_autres}
+
+  - compute: {use: adresse_fr, args: {champ: adresse_voie}}
+    motif: >-
+      Découpage numéro / voie quand la voie commence par un type de voie (rue,
+      place…) ; `addr:place` pour un lieu-dit. Une adresse ambiguë (virgule,
+      boîte postale) n'est pas découpée et reste sous `annuaire:adresse`.
+
+  # Les horaires ne sont posés en `opening_hours` que s'ils se suffisent à
+  # eux-mêmes. Un commentaire (« fermé en juillet-août », « semaines
+  # impaires », « sur rendez-vous ») les contredit ou les restreint : ils
+  # restent alors sous `annuaire:horaires`, à côté du commentaire.
+  - when:
+      horaires_commentaires: {absent: true}
+      commentaire_plage_ouverture: {absent: true}
+    set:
+      opening_hours: {from: horaires_osm}
+    motif: >-
+      Plages de l'annuaire converties en syntaxe OSM, créneaux regroupés par
+      jour : en `opening_hours`, une règle visant un jour déjà cité remplace la
+      précédente au lieu de s'y ajouter.
+
+  - when:
+      any_of:
+        - {horaires_commentaires: {present: true}}
+        - {commentaire_plage_ouverture: {present: true}}
+    set:
+      "annuaire:horaires": {from: horaires_osm}
+      "annuaire:horaires_commentaire": {from: horaires_commentaires}
+      "annuaire:commentaire_plage_ouverture": {from: commentaire_plage_ouverture}
+
+  - first_match:
+      - when: {type_service: mairie}
+        set: {amenity: townhall}
+      - when: {type_service: [gendarmerie, gendarmerie_moto, gendarmerie_departementale]}
+        set: {amenity: police, "police:FR": gendarmerie}
+      - when: {type_service: commissariat_police}
+        set: {amenity: police, "police:FR": police}
+      - when: {type_service: police_municipale}
+        set: {amenity: police, "police:FR": police_municipale}
+      - when: {type_service: [prefecture, sous_pref, prefecture_greffe_associations]}
+        set: {office: government, government: prefecture}
+      - when: {type_service: [sip, sie, tresorerie, dd_fip, hypotheque]}
+        set: {office: government, government: tax}
+      - when: {type_service: [caf, cpam, msa]}
+        set: {office: government, government: social_security}
+      - when: {type_service: [ccas, mds]}
+        set: {office: government, government: social_services}
+      - when: {type_service: [france_travail, cap_emploi]}
+        set: {office: employment_agency}
+      - when: {type_service: france_services}
+        set: {office: government}
+        motif: >-
+          Maison France services : service public de proximité, d'où
+          `office=government`. Pas de sous-type `government=*` établi ; le
+          type reste lisible sous `annuaire:type_service`.
+      # Le reste (missions locales, points justice, chambres consulaires,
+      # PMI…) relève d'associations, d'établissements publics ou de services
+      # sans équivalent OSM consensuel. Plutôt qu'un tag approchant, un
+      # `fixme` : c'est la règle du projet.
+      - when: {}
+        set:
+          fixme: "Type de guichet sans équivalent OSM établi : voir annuaire:type_service"
+    motif: >-
+      Classification par le type de guichet (`pivot`). Les clés `police:FR`
+      suivent la convention OSM France.
+
+unmapped:
+  copyright: Mention de la DILA, reprise dans l'attribution du site.
+  categorie: Catégorie interne à l'annuaire (service local, service d'information locale).
+  version_type: Métadonnée de publication de l'annuaire.
+  version_source: Idem.
+  version_etat_modification: Idem.
+  statut_de_diffusion: Lu par `drop:` (fiches non diffusables).
+  date_creation: Date de création de la fiche, pas du service.
+  date_creation_datetime: Idem.
+  date_modification: Doublon texte de date_modification_datetime.
+  date_diffusion: Métadonnée de publication.
+  code_insee_commune: Commune de rattachement de la fiche ; l'objet est localisé par ses coordonnées.
+  ancien_code_pivot: Identifiant de l'ancienne version de l'annuaire.
+  ancien_identifiant: Idem.
+  ancien_nom: Nom antérieur, sans usage cartographique.
+  itm_identifiant: Identifiant technique interne.
+  partenaire: Producteur partenaire de la fiche (métadonnée).
+  partenaire_identifiant: Idem.
+  partenaire_date_modification: Idem.
+  siren: Le SIRET, plus précis (l'établissement), est repris.
+  sigle: Une seule fiche renseignée dans la Vienne.
+  mission: "Texte de présentation, souvent long : hors du champ d'un objet cartographique."
+  information_complementaire: Texte libre.
+  texte_reference: Références juridiques.
+  hierarchie: Rattachement administratif (services centraux).
+  organigramme: Liens vers des organigrammes.
+  affectation_personne: "Noms des responsables : données personnelles, non reprises."
+  formulaire_contact: Lien de formulaire ; le site web et le courriel suffisent à un objet cartographique.
+  reseau_social: Liste de comptes de réseaux sociaux, hors du champ de la démonstration.
+  application_mobile: Idem.
+  telecopie: Télécopie, en voie d'abandon.
+  telephone_accessible: Numéros d'accessibilité (sourds, malentendants) ; structure à étudier avant de les reprendre.
+  service_disponible: Services en ligne associés.
+  sve: Saisine par voie électronique.
+  tchat: Lien de discussion en ligne.
+  annuaire: Lien vers un annuaire tiers.
+  type_organisme: Rempli surtout pour les services centraux.
+  type_repertoire: Idem.

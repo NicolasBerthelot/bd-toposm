@@ -153,3 +153,60 @@ def nom_de_voie(feature: dict, args: dict) -> dict[str, str]:
         return {"name": left, "source:name": source}
 
     return {"name:left": left, "name:right": right, "source:name": source}
+
+
+# ------------------------------------------------------ contacts et adresses
+
+
+_TEL_FR = re.compile(r"^0([1-9])(\d{2})(\d{2})(\d{2})(\d{2})$")
+
+
+@computer("telephone_fr")
+def telephone_fr(feature: dict, args: dict) -> dict[str, str]:
+    """« 05 49 88 13 01 » → `phone=+33 5 49 88 13 01` (format E.164 espacé,
+    recommandé par OSM France). Un numéro qui n'a pas la forme d'un numéro
+    français à dix chiffres n'est pas réécrit : il passe tel quel, plutôt
+    qu'être deviné."""
+    raw = _clean(feature, args.get("champ"))
+    if raw is None:
+        return {}
+    digits = re.sub(r"[\s.\-]", "", raw)
+    m = _TEL_FR.match(digits)
+    return {args.get("cle", "phone"): f"+33 {' '.join(m.groups())}" if m else raw}
+
+
+_NUMERO_VOIE = re.compile(
+    r"^(\d+\s?(?:bis|ter|quater|[A-Za-z](?![a-zA-Zàâéèêëîïôûùç]))?)\s+(.+)$", re.IGNORECASE
+)
+_TYPES_DE_VOIE = {
+    "allée", "avenue", "boulevard", "chemin", "cité", "cours", "esplanade", "faubourg",
+    "impasse", "parvis", "passage", "place", "promenade", "quai", "quartier", "route",
+    "rond-point", "rue", "ruelle", "sente", "sentier", "square", "voie", "zone",
+}
+
+
+@computer("adresse_fr")
+def adresse_fr(feature: dict, args: dict) -> dict[str, str]:
+    """« 19 rue Salvador-Allende » → `addr:housenumber=19` + `addr:street=…`.
+
+    La voie commence par un type de voie (rue, place, route…) : `addr:street`.
+    Sinon c'est un lieu-dit (« 1 le Toffé ») : `addr:place`. Une adresse qui
+    contient une virgule (« 8 Rue Hemmoor, Couhé ») mélange voie et commune
+    déléguée : on ne la découpe pas, le texte reste sous `annuaire:adresse`.
+    """
+    raw = _clean(feature, args.get("champ"))
+    if raw is None or "," in raw:
+        return {}
+    m = _NUMERO_VOIE.match(raw)
+    numero, voie = (m.group(1).replace(" ", ""), m.group(2)) if m else (None, raw)
+    premier = voie.split()[0].lower() if voie.split() else ""
+    tags: dict[str, str] = {}
+    if premier in _TYPES_DE_VOIE:
+        tags["addr:street"] = voie[:1].upper() + voie[1:]
+    elif numero:
+        tags["addr:place"] = voie[:1].upper() + voie[1:]
+    else:
+        return {}
+    if numero:
+        tags["addr:housenumber"] = numero
+    return tags
