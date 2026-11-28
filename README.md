@@ -324,6 +324,27 @@ sa famille, sa source, et sa **façon de contribuer** (`contribution.mode`) :
 Tous les guichets sont aujourd'hui en `signalement`. Le champ prépare des règles
 d'édition qui différeront d'un thème à l'autre ; il n'en applique encore aucune.
 
+**Chaque guichet règle aussi la carte** (`carte`) : on ne corrige pas une route
+comme on place une borne de recharge. La route se cale sur la chaussée visible en
+photo, la borne sur le plan des rues, où se lisent les adresses.
+
+| Guichet | Fond | Surfaces | Pourquoi |
+|---|---|---|---|
+| Réseau routier, Énergie | Ortho HR | contours seuls | les surfaces ne masquent pas les lignes |
+| Bâti | Ortho HR + cadastre en surcouche | bordure | toits en photo, emprises du cadastre |
+| Occupation du sol | Ortho HR | aplats | se compare à la photo |
+| Transports, Hydrographie | Ortho HR | bordure | |
+| Recharge électrique, Services publics | Plan IGN atténué | contours seuls | adresses lisibles, points qui ressortent |
+| Limites administratives | Plan IGN atténué | bordure | situe les communes voisines |
+
+`fond` est une liste : le premier fond présent au catalogue d'iD est posé (Ortho HR,
+sinon BD Ortho). Le fond atténué est une feuille de style sur les tuiles du fond, qui
+se cumule aux curseurs d'affichage d'iD. Le panneau « Fond de carte » rappelle le
+réglage et sa raison. Ces réglages ne sont qu'un point de départ. Un fond choisi par
+l'utilisateur dans un module est retenu pour ce module, et la vue générale retrouve
+les réglages qu'il avait avant d'entrer dans un module. Un lien qui porte son fond
+(`background=`) le garde.
+
 **L'export** (`/api/bdfrance/export`, `export.py`) part de la sélection que l'API
 sert à iD, filtrée par couches, et en refait des objets géographiques. Un nœud
 porteur de tags devient un point, un way une ligne ou une surface. Une relation

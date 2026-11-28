@@ -20,11 +20,22 @@
  * charger la donnée à un zoom plus faible (`minZoom`, `tileZoom`) — une
  * commune entière à l'écran pour les limites administratives.
  *
+ * Chaque module règle aussi la carte pour son thème (`carte` dans
+ * guichets.json) : fond, surcouches, remplissage des surfaces, fond atténué.
+ * On ne corrige pas une route comme on place une borne de recharge : la
+ * route se cale sur la photo, la borne sur le plan des rues. Ces réglages ne
+ * sont que des points de départ : un fond choisi par l'utilisateur dans un
+ * module est retenu pour ce module, et la vue générale retrouve ceux qu'il
+ * avait avant d'entrer dans un module (cf. « Réglages de carte » plus bas).
+ *
  * L'état est porté par le paramètre `module=` de l'URL (partageable) et
  * mémorisé dans le navigateur.
  */
 (function (global) {
   'use strict';
+
+  // L'URL telle qu'ouverte, avant qu'iD n'y écrive son fond (`background=`).
+  var HASH_INITIAL = window.location.hash;
 
   // La vue générale, puis un module par guichet de `guichets.json` (passé à
   // `init`) : l'accueil et cette barre lisent le même catalogue. Sans
@@ -37,7 +48,7 @@
     (guichets || []).forEach(function (g) {
       if (!g.couches || !g.couches.length) return;
       MODULES.push({ id: g.id, label: g.label, couches: g.couches, description: g.description,
-                     minZoom: g.minZoom, tileZoom: g.tileZoom });
+                     minZoom: g.minZoom, tileZoom: g.tileZoom, carte: g.carte });
     });
   }
 
@@ -120,6 +131,133 @@
       + (valeur ? '' : '; max-age=0');
   }
 
+
+  // ------------------------------------------------------ réglages de carte
+  //
+  // Un état de carte : { fond, surcouches, remplissage }, lu et posé par les
+  // API d'iD (`context.background()`, `context.map().activeAreaFill`). Les
+  // états de l'utilisateur sont gardés par module dans le navigateur : ceux
+  // de la vue générale (ses propres réglages), et ceux d'un module quand il
+  // s'est écarté des réglages du thème.
+
+  var STOCKAGE_CARTE = 'bdf-carte';
+
+  function lireCartes() {
+    try { return JSON.parse(window.localStorage.getItem(STOCKAGE_CARTE)) || {}; } catch (e) { return {}; }
+  }
+  function ecrireCartes(cartes) {
+    try { window.localStorage.setItem(STOCKAGE_CARTE, JSON.stringify(cartes)); } catch (e) { /* idem */ }
+  }
+
+  // Le repère de position (« locator ») d'iD n'est pas un choix de thème : on
+  // n'y touche jamais.
+  function estRepere(id) { return /locator/.test(id || ''); }
+
+  function etatCarte() {
+    var fond = context.background().baseLayerSource();
+    return {
+      fond: fond ? fond.id : null,
+      surcouches: context.background().overlayLayerSources()
+        .map(function (s) { return s.id; })
+        .filter(function (id) { return id && !estRepere(id); })
+        .sort(),
+      remplissage: context.map().activeAreaFill()
+    };
+  }
+
+  // Réglages du thème, ramenés à un état : premier fond présent au catalogue.
+  function etatDuTheme(m) {
+    var c = m.carte || {};
+    var fonds = [].concat(c.fond || []);
+    var fond = null;
+    for (var i = 0; i < fonds.length && !fond; i++) {
+      if (context.background().findSource(fonds[i])) fond = fonds[i];
+    }
+    return {
+      fond: fond,
+      surcouches: (c.surcouches || []).filter(function (id) {
+        return !!context.background().findSource(id);
+      }).sort(),
+      remplissage: c.remplissage || null
+    };
+  }
+
+  function memesEtats(a, b) {
+    return a.fond === b.fond && a.remplissage === b.remplissage
+      && a.surcouches.join(',') === b.surcouches.join(',');
+  }
+
+  // Pose un état. Une valeur absente (null) laisse le réglage courant.
+  function poserCarte(etat) {
+    var bg = context.background();
+    if (etat.fond) {
+      var source = bg.findSource(etat.fond);
+      var courant = bg.baseLayerSource();
+      if (source && (!courant || courant.id !== source.id)) bg.baseLayerSource(source);
+    }
+    if (etat.surcouches) {
+      var voulues = {};
+      etat.surcouches.forEach(function (id) { voulues[id] = true; });
+      bg.overlayLayerSources().slice().forEach(function (s) {
+        if (!estRepere(s.id) && !voulues[s.id]) bg.toggleOverlayLayer(s);
+        delete voulues[s.id];
+      });
+      Object.keys(voulues).forEach(function (id) {
+        var s = bg.findSource(id);
+        if (s) bg.toggleOverlayLayer(s);
+      });
+    }
+    if (etat.remplissage && context.map().activeAreaFill() !== etat.remplissage) {
+      context.map().activeAreaFill(etat.remplissage);
+    }
+  }
+
+  // En quittant `depuis` : retenir ce que l'utilisateur y a réglé. Pour la
+  // vue générale, tout ; pour un module, seulement s'il s'écarte du thème.
+  function retenirCarte(depuis) {
+    var cartes = lireCartes();
+    var etat = etatCarte();
+    if (depuis.tout) cartes.general = etat;
+    else if (memesEtats(etat, etatDuTheme(depuis))) delete cartes[depuis.id];
+    else cartes[depuis.id] = etat;
+    ecrireCartes(cartes);
+  }
+
+  function reglerCarte(depuis, vers, options) {
+    var cartes = lireCartes();
+    if (depuis) retenirCarte(depuis);
+    else if (!vers.tout && !cartes.general) {
+      // Arrivée directe dans un module : les réglages d'iD à cet instant
+      // sont ceux de l'utilisateur, à retrouver en vue générale.
+      cartes.general = etatCarte();
+      ecrireCartes(cartes);
+    }
+    cartes = lireCartes();
+    var auChargement = !depuis;
+    var lien = auChargement && options && options.lienAvecFond;
+    if (vers.tout) {
+      // Au chargement en vue générale sans module quitté, iD a déjà rétabli
+      // ses propres réglages ; si l'on avait quitté la page dans un module,
+      // on retrouve ceux d'avant.
+      if (!(auChargement && options && (lien || options.conserver)) && cartes.general) poserCarte(cartes.general);
+    } else {
+      var etat = cartes[vers.id] || etatDuTheme(vers);
+      // Le fond et les surcouches d'un lien restent ceux du lien.
+      if (lien) etat = { fond: null, surcouches: null, remplissage: etat.remplissage };
+      poserCarte(etat);
+    }
+    document.body.classList.toggle('bdf-fond-attenue', !vers.tout && !!(vers.carte && vers.carte.fond_attenue));
+  }
+
+  function noteCarte(m) {
+    if (m.tout || !m.carte) return '';
+    var fond = etatDuTheme(m).fond;
+    var source = fond && context.background().findSource(fond);
+    var nom = source ? (typeof source.name === 'function' ? source.name() : source.id) : null;
+    return 'Réglage du module « ' + m.label + ' »' + (nom ? ' : ' + nom + (m.carte.fond_attenue ? ' atténué' : '') : '')
+      + '. ' + (m.carte.pourquoi || '') + ' Un autre fond choisi ici sera retenu pour ce module.';
+  }
+
   function activer(id, options) {
     var m = parId(id) || MODULES[0];
     var features = context.features();
@@ -139,6 +277,7 @@
     context.minEditableZoom(m.minZoom || ZOOM_EDITION);
     var connexion = context.connection();
     if (connexion && connexion.tileZoom) connexion.tileZoom(m.tileZoom || ZOOM_TUILES);
+    if (changement) reglerCarte(actif, m, options);
     if (changement && connexion) {
       // Oublier les tuiles déjà chargées (pas les modifications en cours :
       // l'historique d'édition n'est pas touché) et recharger la vue avec le
@@ -162,13 +301,14 @@
     document.body.classList.toggle('bdf-module-actif', !actif.tout);
     document.body.style.setProperty('--bdf-module-note',
       JSON.stringify(actif.tout ? '' : 'Filtrage piloté par le module « ' + actif.label + ' ». Revenez à la vue générale pour choisir couche par couche.'));
+    document.body.style.setProperty('--bdf-carte-note', JSON.stringify(noteCarte(actif)));
     compter();
   }
 
   // Nombre d'objets du module dans la vue courante, d'après les statistiques
   // qu'iD calcule à chaque redessin (`features.gatherStats`).
   function compter() {
-    if (!badge) return;
+    if (!badge || !actif) return;
     if (actif.tout) { badge.textContent = ''; badge.hidden = true; return; }
     var n = context.features().stats()[CLE_REGLE + actif.id] || 0;
     badge.hidden = false;
@@ -217,9 +357,33 @@
 
     var demande = lireHash() || 'general';
     var precedent = memorise();
+    // Un lien qui porte son fond (`background=`, qu'iD écrit dans l'URL) le
+    // garde : c'est ce que l'on a voulu partager, ou l'état laissé au
+    // rechargement précédent.
+    var lienAvecFond = !!iD.utilStringQs(HASH_INITIAL).background;
     // Sans module dans l'URL et sans module mémorisé, iD garde ses propres
     // réglages ; si l'on revient d'un module, on rétablit tout.
-    activer(demande, { conserver: demande === 'general' && (!precedent || precedent === 'general') });
+    // Le catalogue d'imagerie doit être chargé pour retrouver les fonds.
+    var demarrer = function () {
+      activer(demande, { conserver: demande === 'general' && (!precedent || precedent === 'general'),
+                         lienAvecFond: lienAvecFond });
+    };
+    // iD pose son propre fond une fois sa traduction et son catalogue
+    // d'imagerie chargés : on attend qu'il l'ait fait, pour retenir les
+    // réglages de l'utilisateur et non un vide (5 s au plus).
+    var bg = context.background();
+    var parti = false;
+    var partir = function () {
+      if (parti) return;
+      parti = true;
+      bg.on('change.bdf-attente', null);
+      setTimeout(demarrer, 0);
+    };
+    if (bg.baseLayerSource()) partir();
+    else {
+      bg.on('change.bdf-attente', function () { if (bg.baseLayerSource()) partir(); });
+      setTimeout(partir, 5000);
+    }
   }
 
   // `estSource` : l'objet vient-il d'une source convertie (BD Topo ou tierce) ?
