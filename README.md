@@ -613,9 +613,22 @@ way hors limite de 2 000 nœuds, aucun tag membre sur un way de multipolygone.
 
 ## Déploiement de la démo (Render)
 
-L'image Docker sert une base déjà convertie — Poitiers, socle complet
-(`demo/poitiers.db`, 66 Mo, versionné tel quel : Render ne récupère pas Git
-LFS) — et iD, récupéré à la construction depuis la branche `release` du dépôt
+La base de démo s'enrichit d'une source tierce sans tout reconvertir : le
+moteur SQLite reprend au-dessus d'une base finalisée.
+
+```powershell
+.\.venv\Scripts\python.exe -m bdtopo_osm.cli convert `
+    --layers irve,annuaire_service_public --territoire bbox:0.2910,46.5422,0.4519,46.6271 `
+    --input irve=.\data\irve.csv --input annuaire_service_public=.\data\annuaire86.json `
+    --db .\demo\poitiers.db --engine sqlite --strict
+```
+
+Le 28/11/2026 : 203 stations IRVE et 134 guichets ajoutés.
+
+L'image Docker sert une base déjà convertie — Poitiers, socle complet, plus
+les stations IRVE et les guichets de l'annuaire sur l'emprise de la commune
+(`demo/poitiers.db`, 90 Mo, versionné tel quel : Render ne récupère pas Git
+LFS ; GitHub refuse un fichier au-delà de 100 Mo, la marge se réduit) — et iD, récupéré à la construction depuis la branche `release` du dépôt
 amont. Le service n'embarque aucune dépendance géo : la conversion se fait en
 local, seule la base voyage.
 
