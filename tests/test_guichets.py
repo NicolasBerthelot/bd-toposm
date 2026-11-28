@@ -167,3 +167,24 @@ def test_accueil_servi_a_cote_de_l_editeur(db, tmp_path):
     editeur = c.get("/")
     assert "iD.min.js" in editeur.text and "accueil" in editeur.text
     assert c.get("/guichets.json").json()["guichets"]
+
+
+def test_chaque_guichet_regle_sa_carte():
+    """Chaque thème a son fond et sa façon d'afficher les surfaces : on ne
+    corrige pas une route (sur la photo) comme on place une borne (sur le
+    plan des rues). Les fonds ajoutés par l'instance (fonds.json) doivent
+    exister ; les autres viennent du catalogue d'iD."""
+    from bdtopo_osm.api import WEB_DIR
+
+    catalogue = json.loads((WEB_DIR / "guichets.json").read_text(encoding="utf-8"))
+    nos_fonds = {f["id"] for f in json.loads((WEB_DIR / "fonds.json").read_text(encoding="utf-8"))["fonds"]}
+    for g in catalogue["guichets"]:
+        carte = g["carte"]
+        assert carte["fond"], g["id"]
+        assert carte["remplissage"] in ("wireframe", "partial", "full"), g["id"]
+        assert carte["pourquoi"].strip(), g["id"]
+        assert set(carte) <= set(catalogue["_carte"]) - {"_choix"}, g["id"]
+        for surcouche in carte.get("surcouches", []):
+            assert surcouche in nos_fonds, surcouche
+    fonds = {g["id"]: g["carte"]["fond"][0] for g in catalogue["guichets"]}
+    assert fonds["recharge"] != fonds["voirie"]

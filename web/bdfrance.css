@@ -119,6 +119,29 @@ body {
   white-space: normal;
 }
 
+/* Réglage de carte du module (cf. `carte` dans guichets.json), rappelé en
+ * tête du panneau « Fond de carte ». */
+.bdf-module-actif .ideditor .background-pane .pane-content::before {
+  content: var(--bdf-carte-note, "");
+  display: block;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-left: 3px solid #000091;
+  background: #f5f5fe;
+  color: #3a3a3a;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+/* Fond atténué : les tuiles du fond (pas les surcouches) sont grisées et
+ * éclaircies, pour que les points du thème ressortent. Le filtre porte sur
+ * les tuiles et non sur le calque, que règlent les curseurs « Affichage »
+ * d'iD : les deux se cumulent. */
+.bdf-fond-attenue .ideditor .layer-background img.tile {
+  filter: saturate(0.25) brightness(1.08) contrast(0.9);
+}
+
 /* --------------------------------------------------------------- éditeur */
 
 #id-container {

@@ -23,6 +23,14 @@
         "mode": "signalement",
         "libelle": "Signaler à l’IGN (Espace collaboratif)",
         "url": "https://espacecollaboratif.ign.fr/"
+      },
+      "carte": {
+        "fond": [
+          "fr.orthohr",
+          "fr.ign.bdortho"
+        ],
+        "remplissage": "wireframe",
+        "pourquoi": "Les tronçons se calent sur la chaussée visible en photo ; sans remplissage, les surfaces (bâti, végétation) ne cachent pas les routes qui les longent."
       }
     },
     {
@@ -43,6 +51,17 @@
         "mode": "signalement",
         "libelle": "Signaler à l’IGN (Espace collaboratif)",
         "url": "https://espacecollaboratif.ign.fr/"
+      },
+      "carte": {
+        "fond": [
+          "fr.orthohr",
+          "fr.ign.bdortho"
+        ],
+        "surcouches": [
+          "fr.ign.cadastre.pci"
+        ],
+        "remplissage": "partial",
+        "pourquoi": "Les toits en photo et les bâtiments du cadastre en surcouche : les deux repères pour corriger une emprise."
       }
     },
     {
@@ -65,6 +84,14 @@
         "mode": "signalement",
         "libelle": "Signaler à l’IGN (Espace collaboratif)",
         "url": "https://espacecollaboratif.ign.fr/"
+      },
+      "carte": {
+        "fond": [
+          "fr.orthohr",
+          "fr.ign.bdortho"
+        ],
+        "remplissage": "full",
+        "pourquoi": "L'occupation du sol se lit en aplats, à comparer à la photo."
       }
     },
     {
@@ -84,6 +111,14 @@
         "mode": "signalement",
         "libelle": "Signaler à l’IGN (Espace collaboratif)",
         "url": "https://espacecollaboratif.ign.fr/"
+      },
+      "carte": {
+        "fond": [
+          "fr.orthohr",
+          "fr.ign.bdortho"
+        ],
+        "remplissage": "partial",
+        "pourquoi": "Voies, quais et pistes se calent sur la photo."
       }
     },
     {
@@ -102,6 +137,14 @@
         "mode": "signalement",
         "libelle": "Publier au schéma IRVE statique",
         "url": "https://schema.data.gouv.fr/etalab/schema-irve-statique/latest.html"
+      },
+      "carte": {
+        "fond": [
+          "fr.ign.planignv2"
+        ],
+        "remplissage": "wireframe",
+        "fond_attenue": true,
+        "pourquoi": "On place une station à une adresse, pas sur une photo : le plan donne les noms de rues. Grisé, il laisse ressortir les points."
       }
     },
     {
@@ -120,6 +163,14 @@
         "mode": "signalement",
         "libelle": "Consulter l’Annuaire de l’administration",
         "url": "https://lannuaire.service-public.gouv.fr/"
+      },
+      "carte": {
+        "fond": [
+          "fr.ign.planignv2"
+        ],
+        "remplissage": "wireframe",
+        "fond_attenue": true,
+        "pourquoi": "Un guichet se cherche par son adresse : le plan donne rues et numéros, grisé pour que les points ressortent."
       }
     },
     {
@@ -138,6 +189,14 @@
         "mode": "signalement",
         "libelle": "Signaler à l’IGN (Espace collaboratif)",
         "url": "https://espacecollaboratif.ign.fr/"
+      },
+      "carte": {
+        "fond": [
+          "fr.orthohr",
+          "fr.ign.bdortho"
+        ],
+        "remplissage": "partial",
+        "pourquoi": "Berges et plans d'eau se calent sur la photo."
       }
     },
     {
@@ -156,6 +215,14 @@
         "mode": "signalement",
         "libelle": "Signaler à l’IGN (Espace collaboratif)",
         "url": "https://espacecollaboratif.ign.fr/"
+      },
+      "carte": {
+        "fond": [
+          "fr.orthohr",
+          "fr.ign.bdortho"
+        ],
+        "remplissage": "wireframe",
+        "pourquoi": "Pylônes et postes se repèrent en photo ; sans remplissage, les lignes restent lisibles au-dessus des surfaces."
       }
     },
     {
@@ -178,6 +245,14 @@
         "mode": "signalement",
         "libelle": "Signaler à l’IGN (Espace collaboratif)",
         "url": "https://espacecollaboratif.ign.fr/"
+      },
+      "carte": {
+        "fond": [
+          "fr.ign.planignv2"
+        ],
+        "remplissage": "partial",
+        "fond_attenue": true,
+        "pourquoi": "Les limites se lisent sur un plan, qui situe les communes voisines ; la photo n'apporte rien."
       }
     }
   ],
@@ -185,5 +260,13 @@
     "signalement": "On corrige ici, et la correction est destinée au producteur de la donnée, qui reste seul à la publier (ex. BD TOPO → IGN).",
     "renvoi": "La donnée se modifie dans l'outil officiel du thème : le guichet y renvoie et sert à consulter.",
     "reference": "Le guichet édite la donnée de référence elle-même : ce qui est enregistré ici fait foi."
+  },
+  "_carte": {
+    "fond": "Fonds proposés dans l'ordre : le premier présent au catalogue d'imagerie d'iD (ou dans fonds.json) est posé.",
+    "surcouches": "Surcouches activées avec le module, retirées en le quittant.",
+    "remplissage": "Remplissage des surfaces d'iD : wireframe (contours seuls), partial (bordure intérieure) ou full (aplats).",
+    "fond_attenue": "Fond grisé et éclairci par une feuille de style, pour que les objets ressortent ; les curseurs d'affichage d'iD restent utilisables par-dessus.",
+    "pourquoi": "Raison du réglage, affichée dans l'éditeur.",
+    "_choix": "Si l'utilisateur change ces réglages dans un module, son choix est retenu pour ce module ; la vue générale retrouve les réglages qu'il avait avant d'entrer dans un module."
   }
 }
