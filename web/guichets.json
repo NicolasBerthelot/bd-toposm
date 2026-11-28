@@ -1,0 +1,170 @@
+{
+  "_comment": "Catalogue des guichets : lu par l'accueil (accueil.html) et par la barre de l'éditeur (modules.js). Un guichet = un sous-ensemble de couches, une source et sa façon de contribuer. Ordre des familles = ordre d'affichage.",
+  "familles": [
+    "Adresses & voirie",
+    "Bâtiment & urbanisme",
+    "Mobilités",
+    "Énergie & environnement",
+    "Limites administratives"
+  ],
+  "guichets": [
+    {
+      "id": "voirie",
+      "label": "Réseau routier",
+      "famille": "Adresses & voirie",
+      "couches": [
+        "troncon_de_route"
+      ],
+      "description": "Tronçons de route : classification, sens de circulation, noms de voie, limitations.",
+      "source": "IGN — BD TOPO® 3.5",
+      "licence": "Licence Ouverte 2.0",
+      "contribution": {
+        "mode": "signalement",
+        "libelle": "Signaler à l’IGN (Espace collaboratif)",
+        "url": "https://espacecollaboratif.ign.fr/"
+      }
+    },
+    {
+      "id": "bati",
+      "label": "Bâti",
+      "famille": "Bâtiment & urbanisme",
+      "couches": [
+        "batiment",
+        "construction_surfacique",
+        "construction_lineaire",
+        "construction_ponctuelle",
+        "reservoir"
+      ],
+      "description": "Bâtiments et constructions, avec leurs usages, matériaux et hauteurs.",
+      "source": "IGN — BD TOPO® 3.5",
+      "licence": "Licence Ouverte 2.0",
+      "contribution": {
+        "mode": "signalement",
+        "libelle": "Signaler à l’IGN (Espace collaboratif)",
+        "url": "https://espacecollaboratif.ign.fr/"
+      }
+    },
+    {
+      "id": "territoire",
+      "label": "Occupation du sol",
+      "famille": "Bâtiment & urbanisme",
+      "couches": [
+        "zone_de_vegetation",
+        "zone_d_habitation",
+        "lieu_dit_non_habite",
+        "zone_d_activite_ou_d_interet",
+        "terrain_de_sport",
+        "cimetiere",
+        "parc_ou_reserve"
+      ],
+      "description": "Végétation, lieux habités ou non, zones d’activité, terrains de sport, cimetières, espaces protégés.",
+      "source": "IGN — BD TOPO® 3.5",
+      "licence": "Licence Ouverte 2.0",
+      "contribution": {
+        "mode": "signalement",
+        "libelle": "Signaler à l’IGN (Espace collaboratif)",
+        "url": "https://espacecollaboratif.ign.fr/"
+      }
+    },
+    {
+      "id": "transport",
+      "label": "Transports",
+      "famille": "Mobilités",
+      "couches": [
+        "troncon_de_voie_ferree",
+        "equipement_de_transport",
+        "aerodrome",
+        "piste_d_aerodrome"
+      ],
+      "description": "Voies ferrées, gares et équipements de transport, aérodromes.",
+      "source": "IGN — BD TOPO® 3.5",
+      "licence": "Licence Ouverte 2.0",
+      "contribution": {
+        "mode": "signalement",
+        "libelle": "Signaler à l’IGN (Espace collaboratif)",
+        "url": "https://espacecollaboratif.ign.fr/"
+      }
+    },
+    {
+      "id": "recharge",
+      "label": "Recharge électrique",
+      "famille": "Mobilités",
+      "couches": [
+        "irve"
+      ],
+      "description": "Stations de recharge pour véhicules électriques ouvertes au public : prises, puissances, accès, tarification.",
+      "source": "Base nationale des IRVE (data.gouv.fr)",
+      "licence": "Licence Ouverte 2.0",
+      "minZoom": 13,
+      "tileZoom": 14,
+      "contribution": {
+        "mode": "signalement",
+        "libelle": "Publier au schéma IRVE statique",
+        "url": "https://schema.data.gouv.fr/etalab/schema-irve-statique/latest.html"
+      }
+    },
+    {
+      "id": "hydro",
+      "label": "Hydrographie",
+      "famille": "Énergie & environnement",
+      "couches": [
+        "troncon_hydrographique",
+        "surface_hydrographique",
+        "detail_hydrographique"
+      ],
+      "description": "Cours d’eau, plans d’eau, sources, fontaines et lavoirs.",
+      "source": "IGN — BD TOPO® 3.5",
+      "licence": "Licence Ouverte 2.0",
+      "contribution": {
+        "mode": "signalement",
+        "libelle": "Signaler à l’IGN (Espace collaboratif)",
+        "url": "https://espacecollaboratif.ign.fr/"
+      }
+    },
+    {
+      "id": "energie",
+      "label": "Énergie",
+      "famille": "Énergie & environnement",
+      "couches": [
+        "ligne_electrique",
+        "pylone",
+        "poste_de_transformation"
+      ],
+      "description": "Réseau électrique : lignes, pylônes, postes de transformation.",
+      "source": "IGN — BD TOPO® 3.5",
+      "licence": "Licence Ouverte 2.0",
+      "contribution": {
+        "mode": "signalement",
+        "libelle": "Signaler à l’IGN (Espace collaboratif)",
+        "url": "https://espacecollaboratif.ign.fr/"
+      }
+    },
+    {
+      "id": "admin",
+      "label": "Limites administratives",
+      "famille": "Limites administratives",
+      "couches": [
+        "commune",
+        "canton",
+        "arrondissement",
+        "epci",
+        "departement"
+      ],
+      "description": "Communes, cantons, arrondissement, intercommunalité et département.",
+      "source": "IGN — BD TOPO® 3.5",
+      "licence": "Licence Ouverte 2.0",
+      "minZoom": 14,
+      "tileZoom": 15,
+      "contribution": {
+        "mode": "signalement",
+        "libelle": "Signaler à l’IGN (Espace collaboratif)",
+        "url": "https://espacecollaboratif.ign.fr/"
+      }
+    }
+  ],
+  "_modes": {
+    "signalement": "On corrige ici, et la correction est destinée au producteur de la donnée, qui reste seul à la publier (ex. BD TOPO → IGN).",
+    "renvoi": "La donnée se modifie dans l'outil officiel du thème : le guichet y renvoie et sert à consulter.",
+    "reference": "Le guichet édite la donnée de référence elle-même : ce qui est enregistré ici fait foi."
+  }
+}
